@@ -1,0 +1,67 @@
+:root {
+  /* Midnight Celestial & Art Nouveau Surface Palette */
+  --bg-velvet-deep: #070b16;
+  --bg-velvet-mid: #0e152b;
+  --bg-velvet-glow: #182347;
+  --surface-card: #121a32;
+  --surface-card-elevated: #192444;
+  --surface-dialog: #10172d;
+  --surface-pill: rgb(214 177 94 / 0.14);
+  --surface-pill-hover: rgb(214 177 94 / 0.24);
+  --surface-slot: rgb(19 27 51 / 0.56);
+
+  /* Burnished Gold & Metallic Accents */
+  --gold-border: #d6b15e;
+  --gold-bright: #ecd28b;
+  --gold-soft: #b89246;
+  --gold-glow: rgb(236 210 139 / 0.28);
+  --gold-hairline: rgb(214 177 94 / 0.36);
+
+  /* WCAG AA/AAA Verified Text Tokens on Dark Velvet */
+  --text-ivory: #f6f0e4;
+  --text-silver: #cec9dc;
+  --text-muted: #aba6bf;
+  --text-ink: #0a0f1f;
+
+  /* Jewel-Tone Card Accents */
+  --jewel-sapphire: #223b70;
+  --jewel-amethyst: #4c2d70;
+  --jewel-emerald: #1c5a4e;
+  --jewel-crimson: #7c283d;
+  --jewel-amber: #8f571e;
+  --jewel-celestial: #2b4578;
+
+  /* Feedback & Focus */
+  --focus-ring: #f6df9d;
+  --status-success-bg: rgb(28 90 78 / 0.35);
+  --status-success-border: #63c7a7;
+  --status-success-text: #d6f7ec;
+
+  /* Typography */
+  --font-display: 'Cinzel', 'Cormorant Garamond', georgia, 'Times New Roman', serif;
+  --font-editorial: 'Cormorant Garamond', georgia, 'Times New Roman', serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  /* Radii */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.9rem;
+  --radius-lg: 1.25rem;
+  --radius-pill: 999px;
+
+  /* Elevation & Motion */
+  --shadow-card: 0 18px 40px rgb(2 4 12 / 0.65), 0 0 0 1px rgb(214 177 94 / 0.28);
+  --shadow-card-hover: 0 24px 50px rgb(2 4 12 / 0.78), 0 0 28px rgb(236 210 139 / 0.24);
+  --shadow-dialog: 0 30px 70px rgb(2 4 12 / 0.85), 0 0 0 1px rgb(214 177 94 / 0.5);
+  --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 140ms;
+  --duration-flip: 540ms;
+}

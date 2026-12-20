@@ -1,0 +1,202 @@
+/* ==========================================================================
+   3D Flip Tarot Card & Art Nouveau Collector Frame
+   ========================================================================== */
+
+.tarot-card-btn {
+  position: relative;
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  width: 100%;
+  aspect-ratio: 5 / 8;
+  perspective: 1100px;
+  cursor: pointer;
+  border-radius: 14px;
+  display: block;
+  text-align: center;
+}
+
+.tarot-card-inner {
+  display: block;
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  border-radius: 14px;
+  transition: transform 240ms var(--ease-luxury);
+}
+
+.tarot-card-btn--just-drawn .tarot-card-inner {
+  animation: tarot-flip-in var(--duration-flip) var(--ease-luxury) both;
+  animation-delay: var(--deal-delay, 0ms);
+}
+
+.tarot-card-btn:hover .tarot-card-inner,
+.tarot-card-btn:focus-visible .tarot-card-inner {
+  transform: translateY(-6px) scale(1.015);
+}
+
+.tarot-card-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  backface-visibility: hidden;
+  border: 1.5px solid var(--gold-border);
+  box-shadow: var(--shadow-card);
+  background: var(--surface-card);
+}
+
+.tarot-card-face--back {
+  transform: rotateY(180deg);
+}
+
+.tarot-card-face--front {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.tarot-card-btn:hover .tarot-card-face--front,
+.tarot-card-btn:focus-visible .tarot-card-face--front {
+  border-color: var(--gold-bright);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.tarot-card-art-wrap {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 35%, rgb(214 177 94 / 0.16), transparent 60%),
+    var(--surface-card);
+}
+
+.tarot-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tarot-card-img--broken {
+  opacity: 0;
+}
+
+.tarot-card-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgb(7 11 22 / 0.72) 0%,
+    transparent 24%,
+    transparent 62%,
+    rgb(7 11 22 / 0.92) 100%
+  );
+}
+
+.tarot-frame-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--gold-bright);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.tarot-numeral-badge {
+  position: relative;
+  z-index: 3;
+  align-self: center;
+  margin-top: 0.75rem;
+  padding: 0.18rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background: rgb(9 13 26 / 0.88);
+  border: 1px solid var(--gold-border);
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--gold-bright);
+}
+
+.tarot-title-plate {
+  position: relative;
+  z-index: 3;
+  margin: 0 0.65rem 0.7rem;
+  padding: 0.5rem 0.55rem 0.45rem;
+  border-radius: 10px;
+  background: rgb(9 13 26 / 0.9);
+  border: 1px solid var(--gold-hairline);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.tarot-card-title {
+  font-family: var(--font-display);
+  font-size: clamp(0.82rem, 1.15vw, 0.98rem);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text-ivory);
+  line-height: 1.2;
+}
+
+.tarot-card-cue {
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+
+/* Jewel accent subtle glow by card theme */
+.tarot-card-btn[data-theme='amethyst'] .tarot-card-face--front {
+  background-color: var(--jewel-amethyst);
+}
+
+.tarot-card-btn[data-theme='emerald'] .tarot-card-face--front {
+  background-color: var(--jewel-emerald);
+}
+
+.tarot-card-btn[data-theme='crimson'] .tarot-card-face--front {
+  background-color: var(--jewel-crimson);
+}
+
+.tarot-card-btn[data-theme='amber'] .tarot-card-face--front {
+  background-color: var(--jewel-amber);
+}
+
+.tarot-card-btn[data-theme='sapphire'] .tarot-card-face--front {
+  background-color: var(--jewel-sapphire);
+}
+
+@keyframes tarot-flip-in {
+  0% {
+    opacity: 0.2;
+    transform: rotateY(180deg) scale(0.94);
+  }
+
+  55% {
+    opacity: 1;
+    transform: rotateY(70deg) scale(1.02);
+  }
+
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tarot-card-btn--just-drawn .tarot-card-inner {
+    animation: none;
+  }
+
+  .tarot-card-btn:hover .tarot-card-inner,
+  .tarot-card-btn:focus-visible .tarot-card-inner {
+    transform: none;
+  }
+}

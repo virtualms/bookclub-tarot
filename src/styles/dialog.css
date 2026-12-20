@@ -1,0 +1,296 @@
+/* ==========================================================================
+   Native <dialog> — Card Detail Showcase & Clipboard Fallback
+   ========================================================================== */
+
+.tarot-dialog {
+  width: min(920px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 1.5px solid var(--gold-border);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(155deg, #131c37 0%, #0b1124 100%);
+  color: var(--text-ivory);
+  box-shadow: var(--shadow-dialog);
+  overflow: hidden;
+}
+
+.tarot-dialog::backdrop {
+  background: rgb(4 7 16 / 0.82);
+  backdrop-filter: blur(6px);
+}
+
+.tarot-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  animation: dialog-fade-in 140ms var(--ease-luxury) both;
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--gold-hairline);
+  background: rgb(9 13 26 / 0.72);
+  flex-shrink: 0;
+}
+
+.dialog-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dialog-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.7rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-pill);
+  border: 1px solid var(--gold-hairline);
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  color: var(--gold-bright);
+  text-transform: uppercase;
+}
+
+.dialog-lens-tag {
+  font-family: var(--font-editorial);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text-silver);
+}
+
+.dialog-close-btn {
+  appearance: none;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--gold-hairline);
+  background: rgb(18 26 50 / 0.85);
+  color: var(--text-ivory);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color var(--duration-fast) var(--ease-luxury),
+    border-color var(--duration-fast) var(--ease-luxury);
+}
+
+.dialog-close-btn:hover {
+  background: var(--surface-pill-hover);
+  border-color: var(--gold-bright);
+}
+
+.dialog-body {
+  display: grid;
+  grid-template-columns: minmax(220px, 290px) minmax(0, 1fr);
+  gap: var(--space-6);
+  padding: var(--space-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.dialog-artwork-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.dialog-card-frame {
+  position: relative;
+  width: 100%;
+  max-width: 280px;
+  aspect-ratio: 5 / 8;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid var(--gold-border);
+  box-shadow: var(--shadow-card);
+  background: var(--surface-card);
+}
+
+.dialog-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dialog-copy-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.dialog-card-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.dialog-numeral {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  letter-spacing: 0.16em;
+  color: var(--gold-bright);
+  text-transform: uppercase;
+}
+
+.dialog-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.8vw, 2.2rem);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--text-ivory);
+  line-height: 1.15;
+}
+
+.dialog-section-label {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+
+.keyword-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.keyword-chip {
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-pill);
+  border: 1px solid var(--gold-hairline);
+  color: var(--text-ivory);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.literary-description {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: 1.2rem;
+  line-height: 1.55;
+  color: var(--text-ivory);
+}
+
+.hints-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.hint-item {
+  display: grid;
+  grid-template-columns: 1.65rem minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: start;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: rgb(25 36 68 / 0.62);
+  border-left: 3px solid var(--gold-border);
+  color: var(--text-ivory);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.hint-number {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--gold-bright);
+  font-size: 0.88rem;
+  padding-top: 0.08rem;
+}
+
+.dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--gold-hairline);
+  background: rgb(9 13 26 / 0.76);
+  flex-shrink: 0;
+}
+
+/* Clipboard Fallback Dialog */
+.tarot-dialog--compact {
+  width: min(640px, calc(100vw - 2rem));
+}
+
+.fallback-body {
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  overflow-y: auto;
+}
+
+.fallback-textarea {
+  width: 100%;
+  min-height: 240px;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gold-hairline);
+  background: var(--bg-velvet-deep);
+  color: var(--text-ivory);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+@keyframes dialog-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 760px) {
+  .tarot-dialog {
+    width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 1rem);
+  }
+
+  .dialog-header,
+  .dialog-footer {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .dialog-body {
+    grid-template-columns: 1fr;
+    padding: var(--space-4);
+    gap: var(--space-4);
+  }
+
+  .dialog-card-frame {
+    max-width: 210px;
+  }
+
+  .dialog-footer {
+    flex-wrap: wrap;
+  }
+}

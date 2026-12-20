@@ -1,0 +1,163 @@
+import { describe, expect, it } from 'vitest';
+import {
+  MAX_SPREAD_CARDS,
+  closeCardDetail,
+  createInitialReadingState,
+  dealQuickSpread,
+  drawNextCard,
+  openCardDetail,
+  resetReading,
+  setCopyStatus,
+  setLocale,
+  stepCardDetail,
+} from '../../src/domain/reading';
+import { CARD_IDS } from '../../src/domain/types';
+
+function deterministicRng(): () => number {
+  let step = 0;
+  return () => {
+    step += 1;
+    return ((step * 37) % 97) / 97;
+  };
+}
+
+describe('Reading State Engine — US1 Core Draw Mechanics', () => {
+  it('starts empty in Italian by default with all 22 cards in the shuffled pool', () => {
+    const state = createInitialReadingState(undefined, deterministicRng());
+
+    expect(state.locale).toBe('it');
+    expect(state.drawn).toEqual([]);
+    expect(state.remainingPool).toHaveLength(22);
+    expect(new Set(state.remainingPool).size).toBe(22);
+    expect(state.activeCardIndex).toBeNull();
+    expect(state.copyStatus).toBe('idle');
+  });
+
+  it('draws unique cards incrementally from 0 up to 5 with contiguous 1..5 slots', () => {
+    let state = createInitialReadingState(undefined, deterministicRng());
+
+    for (let expected = 1; expected <= MAX_SPREAD_CARDS; expected += 1) {
+      state = drawNextCard(state);
+      expect(state.drawn).toHaveLength(expected);
+      expect(state.remainingPool).toHaveLength(22 - expected);
+      expect(state.drawn[expected - 1]?.position).toBe(expected);
+
+      const drawnIds = new Set(state.drawn.map((slot) => slot.cardId));
+      expect(drawnIds.size).toBe(expected);
+      for (const id of drawnIds) {
+        expect(state.remainingPool).not.toContain(id);
+      }
+    }
+  });
+
+  it('enforces a strict 5-card maximum and treats a 6th draw as a no-op', () => {
+    let state = createInitialReadingState(undefined, deterministicRng());
+    for (let i = 0; i < 5; i += 1) {
+      state = drawNextCard(state);
+    }
+
+    const sixth = drawNextCard(state);
+    expect(sixth).toBe(state);
+    expect(sixth.drawn).toHaveLength(5);
+    expect(sixth.remainingPool).toHaveLength(17);
+  });
+
+  it('hydrates valid restored cards while keeping remainingPool strictly disjoint', () => {
+    const restoredIds = [CARD_IDS[2], CARD_IDS[9], CARD_IDS[16]] as const;
+    const state = createInitialReadingState(
+      { locale: 'en', drawnCardIds: restoredIds },
+      deterministicRng(),
+    );
+
+    expect(state.locale).toBe('en');
+    expect(state.drawn.map((slot) => slot.cardId)).toEqual([...restoredIds]);
+    expect(state.drawn.map((slot) => slot.position)).toEqual([1, 2, 3]);
+    expect(state.remainingPool).toHaveLength(19);
+    for (const id of restoredIds) {
+      expect(state.remainingPool).not.toContain(id);
+    }
+  });
+});
+
+describe('Reading State Engine — US2 Card Detail Inspection & Navigation', () => {
+  it('opens a drawn card, steps circularly Prev/Next, and closes cleanly', () => {
+    let state = createInitialReadingState(undefined, deterministicRng());
+    state = dealQuickSpread(state, 3);
+
+    expect(openCardDetail(state, -1)).toBe(state);
+    expect(openCardDetail(state, 3)).toBe(state);
+
+    state = openCardDetail(state, 0);
+    expect(state.activeCardIndex).toBe(0);
+
+    state = stepCardDetail(state, -1);
+    expect(state.activeCardIndex).toBe(2);
+
+    state = stepCardDetail(state, 1);
+    expect(state.activeCardIndex).toBe(0);
+
+    state = stepCardDetail(state, 1);
+    expect(state.activeCardIndex).toBe(1);
+
+    state = closeCardDetail(state);
+    expect(state.activeCardIndex).toBeNull();
+  });
+
+  it('treats stepping when closed or with only 1 card as a safe no-op', () => {
+    let state = createInitialReadingState(undefined, deterministicRng());
+    state = drawNextCard(state);
+
+    expect(stepCardDetail(state, 1)).toBe(state);
+
+    state = openCardDetail(state, 0);
+    expect(stepCardDetail(state, 1)).toBe(state);
+    expect(stepCardDetail(state, -1)).toBe(state);
+  });
+});
+
+describe('Reading State Engine — US3 Quick Spread, Reset & Copy Status', () => {
+  it('deals 1 to 5 unique cards from an empty table and refuses quick-deal once non-empty', () => {
+    const empty = createInitialReadingState(undefined, deterministicRng());
+    const three = dealQuickSpread(empty, 3);
+
+    expect(three.drawn).toHaveLength(3);
+    expect(three.remainingPool).toHaveLength(19);
+    expect(new Set(three.drawn.map((s) => s.cardId)).size).toBe(3);
+
+    // Quick-deal on non-empty table is a no-op
+    expect(dealQuickSpread(three, 5)).toBe(three);
+
+    // Incremental draws still work up to 5
+    const five = drawNextCard(drawNextCard(three));
+    expect(five.drawn).toHaveLength(5);
+  });
+
+  it('resets spread, closes dialog, preserves locale, resets copyStatus, and reshuffles all 22 cards', () => {
+    let state = createInitialReadingState({ locale: 'en' }, deterministicRng());
+    state = dealQuickSpread(state, 4);
+    state = openCardDetail(state, 2);
+    state = setCopyStatus(state, 'copied');
+
+    const fresh = resetReading(state, deterministicRng());
+    expect(fresh.locale).toBe('en');
+    expect(fresh.drawn).toEqual([]);
+    expect(fresh.remainingPool).toHaveLength(22);
+    expect(fresh.activeCardIndex).toBeNull();
+    expect(fresh.copyStatus).toBe('idle');
+  });
+});
+
+describe('Reading State Engine — US4 Locale Switching', () => {
+  it('switches locale without altering drawn cards, remaining pool, or open dialog index', () => {
+    let state = createInitialReadingState(undefined, deterministicRng());
+    state = dealQuickSpread(state, 3);
+    state = openCardDetail(state, 1);
+
+    const switched = setLocale(state, 'en');
+    expect(switched.locale).toBe('en');
+    expect(switched.drawn).toEqual(state.drawn);
+    expect(switched.remainingPool).toEqual(state.remainingPool);
+    expect(switched.activeCardIndex).toBe(1);
+    expect(setLocale(switched, 'en')).toBe(switched);
+  });
+});
