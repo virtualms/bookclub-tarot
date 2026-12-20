@@ -66,6 +66,14 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     );
     expect(overflowFull).toBe(false);
 
+    // Drawn cards start with no modifier by default; selecting one reflects in detail dialog
+    const firstModSelect = page.locator(
+      '[data-action="select-modifier"][data-card-index="0"]',
+    );
+    await expect(firstModSelect).toHaveValue('');
+    await firstModSelect.selectOption('turning-point');
+    await expect(firstModSelect).toHaveValue('turning-point');
+
     // Measure in-browser card detail open & first-paint latency (<150ms per SC-004)
     const elapsedMs = await page.evaluate(
       () =>
@@ -80,6 +88,7 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     );
     const dialog = page.locator('dialog[aria-labelledby="card-detail-title"]');
     await expect(dialog).toBeVisible();
+    await expect(dialog.locator('.dialog-modifier-tag')).toContainText('Punto di Svolta');
     expect(elapsedMs).toBeLessThan(150);
 
     // Card detail displays >=3 book discussion hints and loaded enlarged image

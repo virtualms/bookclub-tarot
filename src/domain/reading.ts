@@ -1,9 +1,10 @@
-import { CARD_IDS } from './types';
+import { CARD_IDS, MODIFIER_IDS } from './types';
 import type {
   CardId,
   CopyStatus,
   DrawnSlot,
   Locale,
+  ModifierId,
   ReadingState,
   SlotNumber,
 } from './types';
@@ -15,7 +16,10 @@ export const MAX_SPREAD_CARDS = 5;
 export interface RestoredReadingInput {
   readonly locale?: Locale;
   readonly drawnCardIds?: readonly CardId[];
+  readonly modifiers?: readonly (ModifierId | null)[];
 }
+
+const VALID_MODIFIER_IDS = new Set<ModifierId>(MODIFIER_IDS);
 
 function toSlotNumber(index: number): SlotNumber {
   const num = index + 1;
@@ -35,12 +39,17 @@ export function createInitialReadingState(
   const drawn: DrawnSlot[] = [];
 
   if (restored?.drawnCardIds && restored.drawnCardIds.length <= MAX_SPREAD_CARDS) {
-    for (const candidate of restored.drawnCardIds) {
-      if (validIds.has(candidate) && !seen.has(candidate)) {
+    for (let i = 0; i < restored.drawnCardIds.length; i += 1) {
+      const candidate = restored.drawnCardIds[i];
+      if (candidate && validIds.has(candidate) && !seen.has(candidate)) {
         seen.add(candidate);
+        const rawMod = restored.modifiers?.[i] ?? null;
+        const modifierId =
+          rawMod !== null && VALID_MODIFIER_IDS.has(rawMod) ? rawMod : null;
         drawn.push({
           position: toSlotNumber(drawn.length),
           cardId: candidate,
+          modifierId,
         });
       }
     }
@@ -71,6 +80,7 @@ export function drawNextCard(state: ReadingState): ReadingState {
   const nextSlot: DrawnSlot = {
     position: toSlotNumber(state.drawn.length),
     cardId: nextId,
+    modifierId: null,
   };
 
   return {
@@ -147,6 +157,50 @@ export function closeCardDetail(state: ReadingState): ReadingState {
     ...state,
     activeCardIndex: null,
   };
+}
+
+export function setCardModifier(
+  state: ReadingState,
+  index: number,
+  modifierId: ModifierId | null,
+): ReadingState {
+  const target = state.drawn[index];
+  if (!target) {
+    return state;
+  }
+  if (modifierId !== null && !VALID_MODIFIER_IDS.has(modifierId)) {
+    return state;
+  }
+  if (target.modifierId === modifierId) {
+    return state;
+  }
+
+  const nextDrawn = state.drawn.map((slot, i) =>
+    i === index ? { ...slot, modifierId } : slot,
+  );
+
+  return {
+    ...state,
+    drawn: nextDrawn,
+    copyStatus: 'idle',
+  };
+}
+
+export function randomizeCardModifier(
+  state: ReadingState,
+  index: number,
+  rng?: RandomGenerator,
+): ReadingState {
+  const target = state.drawn[index];
+  if (!target) {
+    return state;
+  }
+
+  const candidates = MODIFIER_IDS.filter((id) => id !== target.modifierId);
+  const shuffled = shuffleItems(candidates, rng);
+  const picked = shuffled[0] ?? MODIFIER_IDS[0];
+
+  return setCardModifier(state, index, picked);
 }
 
 export function setCopyStatus(state: ReadingState, copyStatus: CopyStatus): ReadingState {

@@ -2,8 +2,8 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CARD_BACK_IMAGE_PATH, TAROT_DECK, getCardById } from '../../src/data/deck';
-import { SPREAD_POSITIONS } from '../../src/data/positions';
-import { CARD_IDS } from '../../src/domain/types';
+import { NARRATIVE_MODIFIERS, getModifierById } from '../../src/data/positions';
+import { CARD_IDS, MODIFIER_IDS } from '../../src/domain/types';
 
 const PUBLIC_DIR = resolve(process.cwd(), 'public');
 
@@ -73,14 +73,15 @@ describe('Curated 22 Major Arcana Deck & WebP Assets', () => {
     expect(enDescriptions.size).toBe(22);
   });
 
-  it('defines 5 localized book-club spread position lenses', () => {
-    expect(SPREAD_POSITIONS).toHaveLength(5);
-    expect(SPREAD_POSITIONS.map((p) => p.position)).toEqual([1, 2, 3, 4, 5]);
-    for (const position of SPREAD_POSITIONS) {
-      expect(position.label.it.trim().length).toBeGreaterThan(3);
-      expect(position.label.en.trim().length).toBeGreaterThan(3);
-      expect(position.cue.it.trim().length).toBeGreaterThan(10);
-      expect(position.cue.en.trim().length).toBeGreaterThan(10);
+  it('defines 5 localized optional book-club narrative modifiers', () => {
+    expect(NARRATIVE_MODIFIERS).toHaveLength(5);
+    expect(NARRATIVE_MODIFIERS.map((m) => m.id)).toEqual([...MODIFIER_IDS]);
+    for (const modifier of NARRATIVE_MODIFIERS) {
+      expect(getModifierById(modifier.id)).toBe(modifier);
+      expect(modifier.label.it.trim().length).toBeGreaterThan(3);
+      expect(modifier.label.en.trim().length).toBeGreaterThan(3);
+      expect(modifier.cue.it.trim().length).toBeGreaterThan(10);
+      expect(modifier.cue.en.trim().length).toBeGreaterThan(10);
     }
   });
 

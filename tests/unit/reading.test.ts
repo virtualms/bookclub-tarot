@@ -6,12 +6,14 @@ import {
   dealQuickSpread,
   drawNextCard,
   openCardDetail,
+  randomizeCardModifier,
   resetReading,
+  setCardModifier,
   setCopyStatus,
   setLocale,
   stepCardDetail,
 } from '../../src/domain/reading';
-import { CARD_IDS } from '../../src/domain/types';
+import { CARD_IDS, MODIFIER_IDS } from '../../src/domain/types';
 
 function deterministicRng(): () => number {
   let step = 0;
@@ -41,6 +43,7 @@ describe('Reading State Engine — US1 Core Draw Mechanics', () => {
       expect(state.drawn).toHaveLength(expected);
       expect(state.remainingPool).toHaveLength(22 - expected);
       expect(state.drawn[expected - 1]?.position).toBe(expected);
+      expect(state.drawn[expected - 1]?.modifierId).toBeNull();
 
       const drawnIds = new Set(state.drawn.map((slot) => slot.cardId));
       expect(drawnIds.size).toBe(expected);
@@ -159,5 +162,29 @@ describe('Reading State Engine — US4 Locale Switching', () => {
     expect(switched.remainingPool).toEqual(state.remainingPool);
     expect(switched.activeCardIndex).toBe(1);
     expect(setLocale(switched, 'en')).toBe(switched);
+  });
+});
+
+describe('Reading State Engine — Optional Per-Card Narrative Modifiers', () => {
+  it('starts with null modifiers, allows setting/clearing, and randomizes to a different valid modifier', () => {
+    const rng = deterministicRng();
+    let state = createInitialReadingState(undefined, rng);
+    state = dealQuickSpread(state, 2);
+
+    expect(state.drawn[0]?.modifierId).toBeNull();
+    expect(state.drawn[1]?.modifierId).toBeNull();
+
+    state = setCardModifier(state, 0, 'turning-point');
+    expect(state.drawn[0]?.modifierId).toBe('turning-point');
+    expect(state.drawn[1]?.modifierId).toBeNull();
+
+    const randomized = randomizeCardModifier(state, 0, rng);
+    const nextMod = randomized.drawn[0]?.modifierId;
+    expect(nextMod).not.toBeNull();
+    expect(nextMod).not.toBe('turning-point');
+    expect(MODIFIER_IDS).toContain(nextMod);
+
+    const cleared = setCardModifier(randomized, 0, null);
+    expect(cleared.drawn[0]?.modifierId).toBeNull();
   });
 });

@@ -232,12 +232,13 @@ contrast.
 - **FR-007**: While the card detail view is open, users MUST be able to dismiss it
   (via close button, backdrop click, or Escape key) and, when multiple cards are drawn,
   navigate directly to the previous or next drawn card in the spread.
-- **FR-008**: Every card slot in the spread MUST display its reading position (1
-  through 5) paired with a localized book-club literary lens label—in Italian by
-  default (`1: Ambientazione e Atmosfera`, `2: Personaggio e Motivazione`,
-  `3: Punto di Svolta`, `4: Tensione Nascosta`, `5: Risonanza ed Eredità`) and in
-  English (`1: Setting & Atmosphere`, `2: Character & Motivation`, `3: Turning Point`,
-  `4: Hidden Tension`, `5: Resonance & Legacy`)—to help structure book club discussion.
+- **FR-008**: Every card slot in the spread MUST start cleanly numbered (`1` through `5`)
+  without forcing a narrative lens by default; users MUST be able to optionally attach,
+  change, randomize, or clear a localized book-club narrative modifier per drawn card—in
+  Italian (`Ambientazione e Atmosfera`, `Personaggio e Motivazione`, `Punto di Svolta`,
+  `Tensione Nascosta`, `Risonanza ed Eredità`) and in English (`Setting & Atmosphere`,
+  `Character & Motivation`, `Turning Point`, `Hidden Tension`, `Resonance & Legacy`)—both
+  on the reading table and inside the card detail view.
 - **FR-009**: Users MUST be able to reset the reading table at any time via a clear
   "New Reading" / "Reshuffle" action that clears all drawn cards, closes any open
   detail view, and restores and reshuffles the full 22-card deck.
@@ -260,10 +261,10 @@ contrast.
   unavailable.
 - **FR-014**: Whenever at least one card is drawn, the app MUST provide a one-click
   "Copy Discussion Guide" action (localized in the active language) that copies all
-  drawn cards in order—including their position lens, numeral, title, literary
-  description, and book discussion hints—as clean formatted text in the active
-  language, with visible confirmation feedback and a clear fallback if clipboard access
-  fails.
+  drawn cards in order—including any optionally attached narrative modifier, numeral,
+  title, literary description, and book discussion hints—as clean formatted text in the
+  active language, with visible confirmation feedback and a clear fallback if clipboard
+  access fails.
 - **FR-015**: The app MUST support bilingual Italian and English content across all UI
   labels, spread position lenses, card titles, thematic keywords, literary
   descriptions, book discussion hints, and copied discussion guides, defaulting to

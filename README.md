@@ -5,7 +5,7 @@ Un'applicazione web statica pensata per **GitHub Pages** in stile **Midnight Cel
 ## Funzionalità principali
 
 - **Pesca fino a 5 carte uniche** dai 22 Arcani Maggiori (pesca singola o stesa rapida `1`–`5` carte, flip 3D fluido e blocco rigoroso a 5 carte).
-- **5 Lenti Letterarie di Stesa**: _Ambientazione e Atmosfera_, _Personaggio e Motivazione_, _Punto di Svolta_, _Tensione Nascosta_ e _Risonanza ed Eredità_.
+- **5 Modificatori Narrativi Opzionali**: nessuno di default per lasciare ogni carta libera; su qualsiasi carta pescata puoi scegliere, estrarre a caso o rimuovere un modificatore (_Ambientazione e Atmosfera_, _Personaggio e Motivazione_, _Punto di Svolta_, _Tensione Nascosta_, _Risonanza ed Eredità_).
 - **Descrizione & Spunti di Discussione**: cliccando qualsiasi carta si apre una finestra dedicata con interpretazione narrativa e **4 domande mirate** per il book club, con navigazione `←` / `→` tra le carte pescate.
 - **Bilingue Italiano (predefinito) & Inglese**: cambio lingua istantaneo senza perdere la stesa attiva.
 - **Persistenza locale & Copia Guida**: la stesa e la lingua sopravvivono al ricaricamento della pagina; con un clic copi l'intera guida formattata negli appunti (con fallback testuale accessibile).

@@ -1,7 +1,7 @@
 import { renderArtNouveauFrameSvg } from '../artwork/frame';
 import { CARD_BACK_IMAGE_PATH } from '../data/deck';
 import { getUiCopy } from '../data/i18n';
-import type { Locale, SpreadPosition, TarotCard } from '../domain/types';
+import type { Locale, NarrativeModifier, SlotNumber, TarotCard } from '../domain/types';
 
 function escapeHtml(value: string): string {
   return value
@@ -14,7 +14,8 @@ function escapeHtml(value: string): string {
 
 export interface RenderCardOptions {
   readonly card: TarotCard;
-  readonly position: SpreadPosition;
+  readonly position: SlotNumber;
+  readonly modifier: NarrativeModifier | null;
   readonly index: number;
   readonly locale: Locale;
   readonly justDrawn: boolean;
@@ -22,11 +23,11 @@ export interface RenderCardOptions {
 }
 
 export function renderTarotCardButton(options: RenderCardOptions): string {
-  const { card, position, index, locale, justDrawn, dealDelayMs } = options;
+  const { card, position, modifier, index, locale, justDrawn, dealDelayMs } = options;
   const copy = getUiCopy(locale);
   const title = card.title[locale];
-  const lens = position.label[locale];
-  const ariaLabel = copy.cardAriaLabel(position.position, lens, card.numeral, title);
+  const modifierLabel = modifier ? modifier.label[locale] : null;
+  const ariaLabel = copy.cardAriaLabel(position, card.numeral, title, modifierLabel);
   const classes = justDrawn
     ? 'tarot-card-btn tarot-card-btn--just-drawn'
     : 'tarot-card-btn';

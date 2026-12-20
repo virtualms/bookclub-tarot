@@ -57,11 +57,17 @@
   text-transform: uppercase;
 }
 
-.dialog-lens-tag {
+.dialog-modifier-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.7rem;
+  border-radius: var(--radius-pill);
+  background: rgb(214 177 94 / 0.2);
+  border: 1px solid var(--gold-border);
   font-family: var(--font-editorial);
-  font-size: 1.05rem;
+  font-size: 0.98rem;
   font-weight: 600;
-  color: var(--text-silver);
+  color: var(--gold-bright);
 }
 
 .dialog-close-btn {
@@ -186,6 +192,106 @@
   font-size: 1.2rem;
   line-height: 1.55;
   color: var(--text-ivory);
+}
+
+/* Optional Narrative Modifier Selector Inside Detail Dialog */
+.dialog-modifier-section {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: rgb(18 26 50 / 0.65);
+  border: 1px solid var(--gold-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.dialog-modifier-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.dialog-modifier-head .dialog-section-label {
+  margin: 0;
+}
+
+.modifier-chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.modifier-chip {
+  appearance: none;
+  padding: 0.34rem 0.75rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgb(206 201 220 / 0.28);
+  background: rgb(10 15 31 / 0.75);
+  color: var(--text-silver);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-luxury),
+    border-color var(--duration-fast) var(--ease-luxury),
+    color var(--duration-fast) var(--ease-luxury);
+}
+
+.modifier-chip:hover {
+  border-color: var(--gold-border);
+  color: var(--text-ivory);
+}
+
+.modifier-chip--active {
+  background: linear-gradient(135deg, #cda652, #efd794);
+  border-color: var(--gold-bright);
+  color: var(--text-ink);
+  font-weight: 600;
+}
+
+.modifier-chip--active:hover {
+  color: var(--text-ink);
+}
+
+.modifier-chip--random {
+  border-color: var(--gold-hairline);
+  color: var(--gold-bright);
+}
+
+.modifier-section-hint {
+  margin: 0.15rem 0 0;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.modifier-active-callout {
+  margin-top: 0.2rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: rgb(214 177 94 / 0.12);
+  border-left: 3px solid var(--gold-bright);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.modifier-active-label {
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  color: var(--gold-bright);
+  text-transform: uppercase;
+}
+
+.modifier-active-cue {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--text-ivory);
+  line-height: 1.4;
 }
 
 .hints-list {

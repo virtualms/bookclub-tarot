@@ -1,15 +1,23 @@
 import { MAX_SPREAD_CARDS } from '../domain/reading';
-import { CARD_IDS } from '../domain/types';
-import type { CardId, Locale, PersistedReadingV1, ReadingState } from '../domain/types';
+import { CARD_IDS, MODIFIER_IDS } from '../domain/types';
+import type {
+  CardId,
+  Locale,
+  ModifierId,
+  PersistedReadingV1,
+  ReadingState,
+} from '../domain/types';
 
 export const STORAGE_KEY = 'bookclub-tarot:reading:v1';
 
 export interface RestoredSession {
   readonly locale: Locale;
   readonly drawnCardIds: CardId[];
+  readonly modifiers: (ModifierId | null)[];
 }
 
 const VALID_CARD_IDS = new Set<string>(CARD_IDS);
+const VALID_MODIFIER_IDS = new Set<string>(MODIFIER_IDS);
 
 function isLocale(value: unknown): value is Locale {
   return value === 'it' || value === 'en';
@@ -32,6 +40,20 @@ function parseDrawnCardIds(value: unknown): CardId[] {
   return valid;
 }
 
+function parseModifiers(value: unknown, expectedLength: number): (ModifierId | null)[] {
+  if (!Array.isArray(value) || expectedLength === 0) {
+    return Array.from({ length: expectedLength }, () => null);
+  }
+
+  return Array.from({ length: expectedLength }, (_, idx) => {
+    const entry = value[idx];
+    if (typeof entry === 'string' && VALID_MODIFIER_IDS.has(entry)) {
+      return entry as ModifierId;
+    }
+    return null;
+  });
+}
+
 function getDefaultStorage(): Storage | undefined {
   try {
     return typeof window !== 'undefined' ? window.localStorage : undefined;
@@ -43,7 +65,7 @@ function getDefaultStorage(): Storage | undefined {
 export function loadReadingSession(
   storage: Pick<Storage, 'getItem'> | undefined = getDefaultStorage(),
 ): RestoredSession {
-  const fallback: RestoredSession = { locale: 'it', drawnCardIds: [] };
+  const fallback: RestoredSession = { locale: 'it', drawnCardIds: [], modifiers: [] };
   if (!storage) {
     return fallback;
   }
@@ -66,8 +88,9 @@ export function loadReadingSession(
 
     const locale: Locale = isLocale(record.locale) ? record.locale : 'it';
     const drawnCardIds = parseDrawnCardIds(record.drawnCardIds);
+    const modifiers = parseModifiers(record.modifiers, drawnCardIds.length);
 
-    return { locale, drawnCardIds };
+    return { locale, drawnCardIds, modifiers };
   } catch {
     return fallback;
   }
@@ -85,6 +108,7 @@ export function saveReadingSession(
     version: 1,
     locale: state.locale,
     drawnCardIds: state.drawn.map((slot) => slot.cardId),
+    modifiers: state.drawn.map((slot) => slot.modifierId),
   };
 
   try {

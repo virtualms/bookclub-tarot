@@ -132,11 +132,55 @@ describe('Integration — Drawing Flow & Card Detail Inspection (US1, US2, US3)'
     fireEvent.click(root.querySelector('[data-action="quick-deal"][data-count="5"]')!);
     expect(root.querySelectorAll('[data-action="open-card"]')).toHaveLength(5);
 
+    // Reset reading clears cards and restores quick-deal presets
     fireEvent.click(root.querySelector('[data-action="reset-reading"]')!);
     expect(root.querySelectorAll('[data-action="open-card"]')).toHaveLength(0);
     expect(root.querySelector('[data-testid="drawn-counter"]')?.textContent?.trim()).toBe(
       '0 di 5 carte pescate',
     );
     expect(root.querySelectorAll('[data-action="quick-deal"]')).toHaveLength(5);
+  });
+
+  it('starts drawn cards with no modifier by default and lets users pick, randomize, or toggle off per-card modifiers', () => {
+    const app = mountBookclubTarotApp({
+      root,
+      storage: createMemoryStorage(),
+      rng: deterministicRng(),
+    });
+
+    fireEvent.click(root.querySelector('[data-action="quick-deal"][data-count="2"]')!);
+    expect(app.getState().drawn[0]?.modifierId).toBeNull();
+    expect(app.getState().drawn[1]?.modifierId).toBeNull();
+
+    // Select a modifier directly from the card's table selector
+    const select0 = root.querySelector<HTMLSelectElement>(
+      '[data-action="select-modifier"][data-card-index="0"]',
+    )!;
+    fireEvent.change(select0, { target: { value: 'character' } });
+    expect(app.getState().drawn[0]?.modifierId).toBe('character');
+
+    // Open detail dialog and verify the modifier badge & cue appear
+    fireEvent.click(
+      root.querySelector('[data-action="open-card"][data-card-index="0"]')!,
+    );
+    const dialog = root.querySelector<HTMLDialogElement>(
+      'dialog[aria-labelledby="card-detail-title"]',
+    )!;
+    expect(dialog.querySelector('.dialog-modifier-tag')?.textContent).toContain(
+      'Personaggio e Motivazione',
+    );
+
+    // Clicking the active modifier chip toggles it OFF
+    fireEvent.click(
+      dialog.querySelector(
+        '[data-action="toggle-modifier"][data-modifier-id="character"]',
+      )!,
+    );
+    expect(app.getState().drawn[0]?.modifierId).toBeNull();
+    expect(dialog.querySelector('.dialog-modifier-tag')).toBeNull();
+
+    // Clicking random modifier inside dialog assigns a modifier immediately
+    fireEvent.click(dialog.querySelector('[data-action="random-modifier"]')!);
+    expect(app.getState().drawn[0]?.modifierId).not.toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 import { TAROT_DECK, getCardById } from '../data/deck';
 import { getUiCopy } from '../data/i18n';
-import { SPREAD_POSITIONS } from '../data/positions';
+import { NARRATIVE_MODIFIERS, getModifierById } from '../data/positions';
 import { formatDiscussionGuide } from '../domain/discussion-guide';
 import {
   MAX_SPREAD_CARDS,
@@ -9,13 +9,15 @@ import {
   dealQuickSpread,
   drawNextCard,
   openCardDetail,
+  randomizeCardModifier,
   resetReading,
+  setCardModifier,
   setCopyStatus,
   setLocale,
   stepCardDetail,
 } from '../domain/reading';
 import type { RandomGenerator } from '../domain/shuffle';
-import type { Locale, ReadingState, SlotNumber } from '../domain/types';
+import type { Locale, ModifierId, ReadingState, SlotNumber } from '../domain/types';
 import { loadReadingSession, saveReadingSession } from '../storage/session-storage';
 import { copyTextToClipboard, renderCopyFallbackContent } from './clipboard';
 import { renderCardDetailContent } from './render-detail-dialog';
@@ -122,6 +124,9 @@ export class BookclubTarotApp {
       } else if (action === 'open-card') {
         const idx = Number(target.dataset.cardIndex);
         this.handleOpenCard(idx);
+      } else if (action === 'random-modifier') {
+        const idx = Number(target.dataset.cardIndex);
+        this.handleRandomModifier(idx);
       } else if (action === 'reset-reading') {
         this.handleReset();
       } else if (action === 'set-locale') {
@@ -130,6 +135,18 @@ export class BookclubTarotApp {
       } else if (action === 'copy-guide') {
         this.lastCopyTriggerEl = target;
         void this.handleCopyGuide();
+      }
+    });
+
+    this.tableContainer.addEventListener('change', (event) => {
+      const target = event.target;
+      if (
+        target instanceof HTMLSelectElement &&
+        target.dataset.action === 'select-modifier'
+      ) {
+        const idx = Number(target.dataset.cardIndex);
+        const rawValue = target.value;
+        this.handleSetModifier(idx, rawValue ? (rawValue as ModifierId) : null);
       }
     });
 
@@ -151,6 +168,14 @@ export class BookclubTarotApp {
         this.handleStepDetail(-1);
       } else if (action === 'next-card') {
         this.handleStepDetail(1);
+      } else if (action === 'toggle-modifier') {
+        const idx = Number(target.dataset.cardIndex);
+        const modId = target.dataset.modifierId as ModifierId;
+        const currentMod = this.state.drawn[idx]?.modifierId ?? null;
+        this.handleSetModifier(idx, currentMod === modId ? null : modId);
+      } else if (action === 'random-modifier') {
+        const idx = Number(target.dataset.cardIndex);
+        this.handleRandomModifier(idx);
       }
     });
 
@@ -260,6 +285,60 @@ export class BookclubTarotApp {
     this.announce(copy.announceDealt(this.state.drawn.length, MAX_SPREAD_CARDS));
   }
 
+  private handleSetModifier(index: number, modifierId: ModifierId | null): void {
+    const next = setCardModifier(this.state, index, modifierId);
+    if (next === this.state) return;
+
+    this.state = next;
+    saveReadingSession(this.state, this.storage);
+    this.renderTable(new Set());
+    if (this.state.activeCardIndex !== null) {
+      this.renderDetailDialog();
+    }
+
+    const slot = this.state.drawn[index];
+    if (slot) {
+      const card = getCardById(slot.cardId);
+      const copy = getUiCopy(this.state.locale);
+      if (slot.modifierId) {
+        const mod = getModifierById(slot.modifierId);
+        this.announce(
+          copy.announceModifierApplied(
+            card.title[this.state.locale],
+            mod.label[this.state.locale],
+          ),
+        );
+      } else {
+        this.announce(copy.announceModifierCleared(card.title[this.state.locale]));
+      }
+    }
+  }
+
+  private handleRandomModifier(index: number): void {
+    const next = randomizeCardModifier(this.state, index, this.rng);
+    if (next === this.state) return;
+
+    this.state = next;
+    saveReadingSession(this.state, this.storage);
+    this.renderTable(new Set());
+    if (this.state.activeCardIndex !== null) {
+      this.renderDetailDialog();
+    }
+
+    const slot = this.state.drawn[index];
+    if (slot?.modifierId) {
+      const card = getCardById(slot.cardId);
+      const mod = getModifierById(slot.modifierId);
+      const copy = getUiCopy(this.state.locale);
+      this.announce(
+        copy.announceModifierApplied(
+          card.title[this.state.locale],
+          mod.label[this.state.locale],
+        ),
+      );
+    }
+  }
+
   private handleOpenCard(index: number): void {
     const next = openCardDetail(this.state, index);
     if (next.activeCardIndex === null) return;
@@ -335,7 +414,7 @@ export class BookclubTarotApp {
       this.fallbackGuideText = formatDiscussionGuide(
         this.state,
         TAROT_DECK,
-        SPREAD_POSITIONS,
+        NARRATIVE_MODIFIERS,
       );
       this.fallbackDialog.innerHTML = renderCopyFallbackContent(
         this.fallbackGuideText,
@@ -347,7 +426,7 @@ export class BookclubTarotApp {
   private async handleCopyGuide(): Promise<void> {
     if (this.state.drawn.length === 0) return;
 
-    const formatted = formatDiscussionGuide(this.state, TAROT_DECK, SPREAD_POSITIONS);
+    const formatted = formatDiscussionGuide(this.state, TAROT_DECK, NARRATIVE_MODIFIERS);
     const ok = await this.copyFn(formatted);
     const copy = getUiCopy(this.state.locale);
 

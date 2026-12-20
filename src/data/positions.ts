@@ -1,59 +1,69 @@
-import type { SpreadPosition } from '../domain/types';
+import type { ModifierId, NarrativeModifier } from '../domain/types';
 
-export const SPREAD_POSITIONS: readonly SpreadPosition[] = [
+export const NARRATIVE_MODIFIERS: readonly NarrativeModifier[] = [
   {
-    position: 1,
+    id: 'setting',
     label: {
       it: 'Ambientazione e Atmosfera',
       en: 'Setting & Atmosphere',
     },
     cue: {
-      it: 'Il mondo narrativo, il tono e il clima emotivo del libro.',
-      en: 'The story world, tone, and emotional climate of the book.',
+      it: 'Osserva questa carta attraverso il mondo narrativo, il tono e il clima emotivo del libro.',
+      en: 'Read this card through the story world, tone, and emotional climate of the book.',
     },
   },
   {
-    position: 2,
+    id: 'character',
     label: {
       it: 'Personaggio e Motivazione',
       en: 'Character & Motivation',
     },
     cue: {
-      it: 'Desideri, maschere e contraddizioni di chi guida la storia.',
-      en: 'Desires, masks, and contradictions driving the characters.',
+      it: 'Collega questa carta ai desideri, alle maschere e alle contraddizioni di chi guida la storia.',
+      en: 'Connect this card to the desires, masks, and contradictions driving the characters.',
     },
   },
   {
-    position: 3,
+    id: 'turning-point',
     label: {
       it: 'Punto di Svolta',
       en: 'Turning Point',
     },
     cue: {
-      it: 'La scelta o l’evento che cambia per sempre la rotta narrativa.',
-      en: 'The choice or revelation that permanently alters the narrative arc.',
+      it: 'Usa questa carta per indagare la scelta o l’evento che cambia per sempre la rotta narrativa.',
+      en: 'Use this card to explore the choice or revelation that permanently alters the plot.',
     },
   },
   {
-    position: 4,
+    id: 'tension',
     label: {
       it: 'Tensione Nascosta',
       en: 'Hidden Tension',
     },
     cue: {
-      it: 'Il sottotesto, il non detto e i conflitti che ribollono sotto la superficie.',
-      en: 'Subtext, silences, and conflicts simmering beneath the surface.',
+      it: 'Leggi questa carta cercando il sottotesto, il non detto e i conflitti sotto la superficie.',
+      en: 'Read this card looking for subtext, silences, and conflicts simmering beneath the surface.',
     },
   },
   {
-    position: 5,
+    id: 'resonance',
     label: {
       it: 'Risonanza ed Eredità',
       en: 'Resonance & Legacy',
     },
     cue: {
-      it: 'Ciò che resta nel lettore dopo l’ultima pagina e apre il dibattito.',
-      en: 'What lingers after the final page and sparks lasting reflection.',
+      it: 'Rifletti su ciò che resta nel lettore dopo l’ultima pagina e apre il dibattito del club.',
+      en: 'Reflect on what lingers after the final page and opens lasting book club conversation.',
     },
   },
 ] as const;
+
+export const NARRATIVE_MODIFIERS_BY_ID: Readonly<Record<ModifierId, NarrativeModifier>> =
+  Object.fromEntries(NARRATIVE_MODIFIERS.map((mod) => [mod.id, mod])) as Record<
+    ModifierId,
+    NarrativeModifier
+  >;
+
+export function getModifierById(id: ModifierId): NarrativeModifier {
+  return NARRATIVE_MODIFIERS_BY_ID[id];
+}

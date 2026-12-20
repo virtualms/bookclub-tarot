@@ -407,6 +407,76 @@
   line-height: 1.4;
 }
 
+/* Optional Per-Card Narrative Modifier Bar */
+.card-modifier-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.35rem;
+  align-items: center;
+  margin-top: 0.15rem;
+}
+
+.modifier-select {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgb(206 201 220 / 0.25);
+  background-color: rgb(14 21 43 / 0.88);
+  color: var(--text-silver);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  transition:
+    border-color var(--duration-fast) var(--ease-luxury),
+    background-color var(--duration-fast) var(--ease-luxury),
+    color var(--duration-fast) var(--ease-luxury);
+}
+
+.modifier-select:hover {
+  border-color: var(--gold-border);
+  color: var(--text-ivory);
+}
+
+.modifier-select--active {
+  border-color: var(--gold-border);
+  background-color: rgb(214 177 94 / 0.18);
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+
+.modifier-select option {
+  background-color: #10172d;
+  color: var(--text-ivory);
+}
+
+.modifier-random-btn {
+  appearance: none;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gold-hairline);
+  background: rgb(18 26 50 / 0.85);
+  color: var(--gold-bright);
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color var(--duration-fast) var(--ease-luxury),
+    border-color var(--duration-fast) var(--ease-luxury);
+}
+
+.modifier-random-btn:hover {
+  background: var(--surface-pill-hover);
+  border-color: var(--gold-bright);
+}
+
 /* Footer */
 .tarot-footer {
   text-align: center;

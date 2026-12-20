@@ -32,6 +32,22 @@ export const CARD_IDS = [
 
 export type CardId = (typeof CARD_IDS)[number];
 
+export const MODIFIER_IDS = [
+  'setting',
+  'character',
+  'turning-point',
+  'tension',
+  'resonance',
+] as const;
+
+export type ModifierId = (typeof MODIFIER_IDS)[number];
+
+export interface NarrativeModifier {
+  readonly id: ModifierId;
+  readonly label: LocalizedCopy<string>;
+  readonly cue: LocalizedCopy<string>;
+}
+
 export type CardArtworkTheme =
   'sapphire' | 'amethyst' | 'emerald' | 'crimson' | 'amber' | 'celestial';
 
@@ -53,15 +69,10 @@ export interface TarotCard {
 
 export type SlotNumber = 1 | 2 | 3 | 4 | 5;
 
-export interface SpreadPosition {
-  readonly position: SlotNumber;
-  readonly label: LocalizedCopy<string>;
-  readonly cue: LocalizedCopy<string>;
-}
-
 export interface DrawnSlot {
   readonly position: SlotNumber;
   readonly cardId: CardId;
+  readonly modifierId: ModifierId | null;
 }
 
 export type CopyStatus = 'idle' | 'copied' | 'fallback';
@@ -78,4 +89,5 @@ export interface PersistedReadingV1 {
   readonly version: 1;
   readonly locale: Locale;
   readonly drawnCardIds: readonly CardId[];
+  readonly modifiers?: readonly (ModifierId | null)[];
 }

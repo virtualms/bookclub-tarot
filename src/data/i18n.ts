@@ -16,13 +16,23 @@ export interface UiDictionary {
   readonly drawnCounter: (count: number, max: number) => string;
   readonly emptyTableHint: string;
   readonly clickCardCue: string;
+  readonly slotTitle: (position: number) => string;
+  readonly emptySlotCue: string;
   readonly cardAriaLabel: (
     position: number,
-    lens: string,
     numeral: string,
     title: string,
+    modifierLabel: string | null,
   ) => string;
   readonly emptySlotLabel: (position: number) => string;
+  readonly modifierPlaceholder: string;
+  readonly modifierSelectAria: (position: number, cardTitle: string) => string;
+  readonly modifierRandomCta: string;
+  readonly modifierRandomAria: (cardTitle: string) => string;
+  readonly modifierClearCta: string;
+  readonly modifierSectionHeading: string;
+  readonly modifierSectionHint: string;
+  readonly modifierActivePrefix: string;
   readonly newReadingCta: string;
   readonly copyGuideCta: string;
   readonly copySuccessToast: string;
@@ -38,6 +48,7 @@ export interface UiDictionary {
   readonly discussionHintsHeading: string;
   readonly deckBackAlt: string;
   readonly guideHeader: (count: number, max: number) => string;
+  readonly guideModifierLabel: string;
   readonly guideKeywordsLabel: string;
   readonly guideHintsLabel: string;
   readonly footerNote: string;
@@ -45,6 +56,8 @@ export interface UiDictionary {
   readonly announceDealt: (count: number, max: number) => string;
   readonly announceReset: string;
   readonly announceLimitReached: string;
+  readonly announceModifierApplied: (cardTitle: string, modifierLabel: string) => string;
+  readonly announceModifierCleared: (cardTitle: string) => string;
 }
 
 export const UI_COPY: LocalizedCopy<UiDictionary> = {
@@ -73,9 +86,24 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     emptyTableHint:
       'Tocca il mazzo o scegli una stesa rapida per evocare gli archetipi della tua discussione.',
     clickCardCue: 'Apri spunti',
-    cardAriaLabel: (position, lens, numeral, title) =>
-      `Carta ${position}, ${lens}: ${numeral} ${title}. Premi per aprire descrizione e spunti di discussione.`,
+    slotTitle: (position) => `Carta ${position}`,
+    emptySlotCue: 'In attesa di una carta',
+    cardAriaLabel: (position, numeral, title, modifierLabel) =>
+      modifierLabel
+        ? `Carta ${position}: ${numeral} ${title}, modificatore ${modifierLabel}. Premi per aprire descrizione e spunti di discussione.`
+        : `Carta ${position}: ${numeral} ${title}. Premi per aprire descrizione e spunti di discussione.`,
     emptySlotLabel: (position) => `Slot ${position} in attesa`,
+    modifierPlaceholder: '+ Modificatore',
+    modifierSelectAria: (position, cardTitle) =>
+      `Scegli modificatore narrativo per Carta ${position} (${cardTitle})`,
+    modifierRandomCta: 'Casuale',
+    modifierRandomAria: (cardTitle) =>
+      `Estrai un modificatore narrativo casuale per ${cardTitle}`,
+    modifierClearCta: 'Nessuno',
+    modifierSectionHeading: 'Modificatore narrativo (opzionale)',
+    modifierSectionHint:
+      'Aggiungi o cambia una lente narrativa solo se si sposa bene con questa carta.',
+    modifierActivePrefix: 'Modificatore',
     newReadingCta: 'Nuova Lettura',
     copyGuideCta: 'Copia Guida alla Discussione',
     copySuccessToast: 'Guida copiata negli appunti.',
@@ -94,10 +122,11 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
       'Retro del mazzo dei Tarocchi del Book Club con filigrana celeste dorata',
     guideHeader: (count, max) =>
       `✦ Tarocchi del Book Club — Guida alla Discussione (${count}/${max} carte) ✦`,
+    guideModifierLabel: 'Modificatore',
     guideKeywordsLabel: 'Parole chiave',
     guideHintsLabel: 'Spunti di discussione',
     footerNote:
-      '22 Arcani Maggiori per lettori curiosi · Clicca qualsiasi carta pescata per scoprire domande e prospettive sul libro.',
+      '22 Arcani Maggiori per lettori curiosi · Clicca qualsiasi carta per spunti di discussione e aggiungi un modificatore narrativo quando vuoi.',
     announceDrawn: (title, count, max) =>
       `Pescata la carta ${title}. ${count} di ${max} carte sul tavolo.`,
     announceDealt: (count, max) =>
@@ -105,6 +134,9 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     announceReset: 'Tavolo azzerato e mazzo mescolato per una nuova lettura.',
     announceLimitReached:
       'Hai raggiunto il limite massimo di 5 carte per questa lettura.',
+    announceModifierApplied: (cardTitle, modifierLabel) =>
+      `Modificatore "${modifierLabel}" applicato a ${cardTitle}.`,
+    announceModifierCleared: (cardTitle) => `Modificatore rimosso da ${cardTitle}.`,
   },
   en: {
     appTitle: 'Bookclub Tarot',
@@ -126,9 +158,24 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     emptyTableHint:
       'Tap the deck or choose a quick spread to reveal archetypes for your book discussion.',
     clickCardCue: 'View hints',
-    cardAriaLabel: (position, lens, numeral, title) =>
-      `Card ${position}, ${lens}: ${numeral} ${title}. Activate to open description and book discussion hints.`,
+    slotTitle: (position) => `Card ${position}`,
+    emptySlotCue: 'Awaiting a card',
+    cardAriaLabel: (position, numeral, title, modifierLabel) =>
+      modifierLabel
+        ? `Card ${position}: ${numeral} ${title}, modifier ${modifierLabel}. Activate to open description and book discussion hints.`
+        : `Card ${position}: ${numeral} ${title}. Activate to open description and book discussion hints.`,
     emptySlotLabel: (position) => `Slot ${position} awaiting draw`,
+    modifierPlaceholder: '+ Modifier',
+    modifierSelectAria: (position, cardTitle) =>
+      `Choose narrative modifier for Card ${position} (${cardTitle})`,
+    modifierRandomCta: 'Random',
+    modifierRandomAria: (cardTitle) =>
+      `Pick a random narrative modifier for ${cardTitle}`,
+    modifierClearCta: 'None',
+    modifierSectionHeading: 'Narrative Modifier (optional)',
+    modifierSectionHint:
+      'Attach or switch a narrative lens only when it pairs well with this card.',
+    modifierActivePrefix: 'Modifier',
     newReadingCta: 'New Reading',
     copyGuideCta: 'Copy Discussion Guide',
     copySuccessToast: 'Discussion guide copied to clipboard.',
@@ -146,15 +193,19 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     deckBackAlt: 'Bookclub Tarot deck back adorned with celestial golden filigree',
     guideHeader: (count, max) =>
       `✦ Bookclub Tarot — Discussion Guide (${count}/${max} cards) ✦`,
+    guideModifierLabel: 'Modifier',
     guideKeywordsLabel: 'Keywords',
     guideHintsLabel: 'Discussion hints',
     footerNote:
-      '22 Major Arcana for curious readers · Click any drawn card to reveal tailored book discussion prompts.',
+      '22 Major Arcana for curious readers · Click any drawn card for book discussion hints and attach an optional narrative modifier whenever you like.',
     announceDrawn: (title, count, max) =>
       `Drew ${title}. ${count} of ${max} cards on the table.`,
     announceDealt: (count, max) => `Spread dealt: ${count} of ${max} cards revealed.`,
     announceReset: 'Table cleared and full deck reshuffled for a new reading.',
     announceLimitReached: 'Maximum of 5 cards reached for this reading.',
+    announceModifierApplied: (cardTitle, modifierLabel) =>
+      `Applied "${modifierLabel}" modifier to ${cardTitle}.`,
+    announceModifierCleared: (cardTitle) => `Removed modifier from ${cardTitle}.`,
   },
 };
 
