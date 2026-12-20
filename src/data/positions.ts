@@ -8,8 +8,8 @@ export const NARRATIVE_MODIFIERS: readonly NarrativeModifier[] = [
       en: 'Setting & Atmosphere',
     },
     cue: {
-      it: 'Osserva questa carta attraverso il mondo narrativo, il tono e il clima emotivo del libro.',
-      en: 'Read this card through the story world, tone, and emotional climate of the book.',
+      it: 'Orienta l’archetipo sui luoghi, l’epoca, la materia sensoriale e il clima emotivo che avvolgono la vicenda.',
+      en: 'Focus this archetype on the places, era, sensory texture, and emotional weather surrounding the story.',
     },
   },
   {
@@ -19,8 +19,8 @@ export const NARRATIVE_MODIFIERS: readonly NarrativeModifier[] = [
       en: 'Character & Motivation',
     },
     cue: {
-      it: 'Collega questa carta ai desideri, alle maschere e alle contraddizioni di chi guida la storia.',
-      en: 'Connect this card to the desires, masks, and contradictions driving the characters.',
+      it: 'Orienta l’archetipo sui desideri confessati o segreti, sulle maschere e sulle contraddizioni di chi abita il libro.',
+      en: 'Focus this archetype on the spoken and unspoken desires, masks, and contradictions of the characters.',
     },
   },
   {
@@ -30,8 +30,8 @@ export const NARRATIVE_MODIFIERS: readonly NarrativeModifier[] = [
       en: 'Turning Point',
     },
     cue: {
-      it: 'Usa questa carta per indagare la scelta o l’evento che cambia per sempre la rotta narrativa.',
-      en: 'Use this card to explore the choice or revelation that permanently alters the plot.',
+      it: 'Orienta l’archetipo sulla frattura, la scoperta o la scelta irreversibile che devia il corso del racconto.',
+      en: 'Focus this archetype on the rupture, revelation, or irreversible choice that bends the narrative arc.',
     },
   },
   {
@@ -41,8 +41,8 @@ export const NARRATIVE_MODIFIERS: readonly NarrativeModifier[] = [
       en: 'Hidden Tension',
     },
     cue: {
-      it: 'Leggi questa carta cercando il sottotesto, il non detto e i conflitti sotto la superficie.',
-      en: 'Read this card looking for subtext, silences, and conflicts simmering beneath the surface.',
+      it: 'Orienta l’archetipo sul sottotesto: i silenzi, i rapporti di forza e i conflitti che covano sotto i dialoghi.',
+      en: 'Focus this archetype on the subtext: silences, power dynamics, and conflicts simmering beneath dialogue.',
     },
   },
   {
@@ -52,8 +52,8 @@ export const NARRATIVE_MODIFIERS: readonly NarrativeModifier[] = [
       en: 'Resonance & Legacy',
     },
     cue: {
-      it: 'Rifletti su ciò che resta nel lettore dopo l’ultima pagina e apre il dibattito del club.',
-      en: 'Reflect on what lingers after the final page and opens lasting book club conversation.',
+      it: 'Orienta l’archetipo sull’eco finale del libro: ciò che lascia irrisolto, trasforma o consegna alla conversazione del gruppo.',
+      en: 'Focus this archetype on the book’s lasting echo: what it transforms, leaves open, or hands over to our table.',
     },
   },
 ] as const;
