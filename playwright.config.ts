@@ -23,6 +23,10 @@ export default defineConfig({
       name: 'mobile',
       use: { viewport: { width: 390, height: 844 } },
     },
+    {
+      name: 'mobile-compact',
+      use: { viewport: { width: 320, height: 667 } },
+    },
   ],
   webServer: {
     command: 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',

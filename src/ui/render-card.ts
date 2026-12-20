@@ -52,7 +52,8 @@ export function renderTarotCardButton(options: RenderCardOptions): string {
             alt=""
             width="600"
             height="960"
-            decoding="async"
+            loading="eager"
+            decoding="sync"
           />
         </span>
         <span class="tarot-card-face tarot-card-face--front">

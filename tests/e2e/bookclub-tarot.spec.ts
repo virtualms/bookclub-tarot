@@ -102,6 +102,46 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
       );
     expect(dialogImgLoaded).toBe(true);
 
+    // On mobile viewports, verify single-row compact dialog footer & >=44px touch targets
+    const viewport = page.viewportSize();
+    if (viewport && viewport.width <= 760) {
+      const mobileChecks = await page.evaluate(() => {
+        const d = document.querySelector('dialog[aria-labelledby="card-detail-title"]');
+        const footer = d?.querySelector('.dialog-footer')?.getBoundingClientRect();
+        const footerBtns = Array.from(
+          d?.querySelectorAll('.dialog-footer .btn') ?? [],
+        ).map((el) => el.getBoundingClientRect());
+        const closeBtn = d?.querySelector('.dialog-close-btn')?.getBoundingClientRect();
+        const modChip = d?.querySelector('.modifier-chip')?.getBoundingClientRect();
+        const langBtn = document
+          .querySelector('.lang-switch__btn')
+          ?.getBoundingClientRect();
+        const modSelect = document
+          .querySelector('.modifier-select')
+          ?.getBoundingClientRect();
+        const modRand = document
+          .querySelector('.modifier-random-btn')
+          ?.getBoundingClientRect();
+        return {
+          footerH: footer ? footer.height : 999,
+          sameRow:
+            footerBtns.length === 2 && Math.abs(footerBtns[0]!.y - footerBtns[1]!.y) <= 4,
+          minTouchH: Math.min(
+            footerBtns[0]?.height ?? 0,
+            footerBtns[1]?.height ?? 0,
+            closeBtn?.height ?? 0,
+            modChip?.height ?? 0,
+            langBtn?.height ?? 0,
+            modSelect?.height ?? 0,
+            modRand?.height ?? 0,
+          ),
+        };
+      });
+      expect(mobileChecks.footerH).toBeLessThanOrEqual(85);
+      expect(mobileChecks.sameRow).toBe(true);
+      expect(mobileChecks.minTouchH).toBeGreaterThanOrEqual(44);
+    }
+
     // WCAG AA axe audit with open detail dialog
     const axeDialog = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa'])

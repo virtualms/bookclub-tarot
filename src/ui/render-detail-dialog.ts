@@ -104,7 +104,8 @@ export function renderCardDetailContent(state: ReadingState): string {
             alt="${escapeHtml(card.visualDescription[locale])}"
             width="600"
             height="960"
-            decoding="async"
+            loading="eager"
+            decoding="sync"
           />
           ${renderArtNouveauFrameSvg()}
         </div>
