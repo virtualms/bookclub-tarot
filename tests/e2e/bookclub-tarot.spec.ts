@@ -9,7 +9,7 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
 
     // Default Italian locale & zero horizontal overflow
     await expect(page.locator('html')).toHaveAttribute('lang', 'it');
-    await expect(page.locator('h1')).toHaveText('Tarocchi del Book Club');
+    await expect(page.locator('h1')).toHaveText('Book Club Tarot');
     await expect(page.getByTestId('drawn-counter')).toHaveText('0 di 5 carte pescate');
 
     const overflowEmpty = await page.evaluate(
@@ -248,5 +248,133 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
       .locator('[data-action="open-card"]')
       .evaluateAll((els) => els.map((el) => el.getAttribute('data-card-id')));
     expect(new Set(ids).size).toBe(5);
+  });
+
+  test('enlarges card artwork in full view (<150ms), fits 100% inside viewport, syncs Prev/Next, isolates Escape, and passes axe WCAG AA', async ({
+    page,
+  }) => {
+    await page.goto('./');
+
+    await page.locator('[data-action="quick-deal"][data-count="3"]').click();
+    await page.locator('[data-action="open-card"][data-card-index="0"]').click();
+
+    const detailDialog = page.locator('dialog[aria-labelledby="card-detail-title"]');
+    const lightboxDialog = page.locator('dialog[aria-labelledby="lightbox-card-title"]');
+    await expect(detailDialog).toBeVisible();
+
+    // Measure zoom open latency (<150ms per SC-001)
+    const elapsedMs = await page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          const btn = document.querySelector<HTMLButtonElement>(
+            '[data-action="zoom-artwork"]',
+          );
+          const start = performance.now();
+          btn?.click();
+          requestAnimationFrame(() => resolve(performance.now() - start));
+        }),
+    );
+    await expect(lightboxDialog).toBeVisible();
+    expect(elapsedMs).toBeLessThan(150);
+
+    // Unobstructed full artwork: zero ArtNouveauFrameSvg inside lightbox, loaded WebP, 100% inside viewport
+    await expect(lightboxDialog.locator('.tarot-frame-svg')).toHaveCount(0);
+    const fitMetrics = await page.evaluate(() => {
+      const img = document.querySelector<HTMLImageElement>('.lightbox-artwork-img');
+      const rect = img?.getBoundingClientRect();
+      return {
+        loaded: Boolean(img?.complete && img.naturalWidth > 0),
+        fitsViewport: Boolean(
+          rect &&
+          rect.width > 80 &&
+          rect.height > 120 &&
+          rect.left >= -1 &&
+          rect.top >= -1 &&
+          rect.right <= window.innerWidth + 1 &&
+          rect.bottom <= window.innerHeight + 1,
+        ),
+        overflowX:
+          document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      };
+    });
+    expect(fitMetrics.loaded).toBe(true);
+    expect(fitMetrics.fitsViewport).toBe(true);
+    expect(fitMetrics.overflowX).toBe(false);
+
+    // Mobile touch targets >= 44px inside lightbox
+    const viewport = page.viewportSize();
+    if (viewport && viewport.width <= 760) {
+      const minTouchH = await page.evaluate(() => {
+        const closeH =
+          document
+            .querySelector('[data-action="close-lightbox"]')
+            ?.getBoundingClientRect().height ?? 0;
+        const prevH =
+          document
+            .querySelector('[data-action="lightbox-prev-card"]')
+            ?.getBoundingClientRect().height ?? 0;
+        const nextH =
+          document
+            .querySelector('[data-action="lightbox-next-card"]')
+            ?.getBoundingClientRect().height ?? 0;
+        return Math.min(closeH, prevH, nextH);
+      });
+      expect(minTouchH).toBeGreaterThanOrEqual(44);
+    }
+
+    // WCAG AA axe audit with lightbox open
+    const axeLightbox = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(axeLightbox.violations).toEqual([]);
+
+    // Step to next card inside lightbox & verify first Escape closes ONLY lightbox with synced detail
+    const firstLightboxTitle = await lightboxDialog
+      .locator('#lightbox-card-title')
+      .textContent();
+    await page.keyboard.press('ArrowRight');
+    const secondLightboxTitle = await lightboxDialog
+      .locator('#lightbox-card-title')
+      .textContent();
+    expect(secondLightboxTitle).not.toBe(firstLightboxTitle);
+
+    await page.keyboard.press('Escape');
+    await expect(lightboxDialog).not.toBeVisible();
+    await expect(detailDialog).toBeVisible();
+    const syncedDetailTitle = await detailDialog
+      .locator('#card-detail-title')
+      .textContent();
+    expect(secondLightboxTitle).toContain(syncedDetailTitle?.trim() ?? '');
+
+    // Short landscape viewport (667x375) keeps 100% of artwork and close button inside viewport
+    await page.setViewportSize({ width: 667, height: 375 });
+    await page.locator('[data-action="zoom-artwork"]').click();
+    await expect(lightboxDialog).toBeVisible();
+    const landscapeFit = await page.evaluate(() => {
+      const imgRect = document
+        .querySelector('.lightbox-artwork-img')
+        ?.getBoundingClientRect();
+      const closeRect = document
+        .querySelector('[data-action="close-lightbox"]')
+        ?.getBoundingClientRect();
+      return Boolean(
+        imgRect &&
+        closeRect &&
+        imgRect.height > 100 &&
+        imgRect.top >= -1 &&
+        imgRect.bottom <= window.innerHeight + 1 &&
+        imgRect.left >= -1 &&
+        imgRect.right <= window.innerWidth + 1 &&
+        closeRect.bottom <= window.innerHeight + 1,
+      );
+    });
+    expect(landscapeFit).toBe(true);
+
+    // First Escape closes lightbox; second Escape closes detail view
+    await page.keyboard.press('Escape');
+    await expect(lightboxDialog).not.toBeVisible();
+    await expect(detailDialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(detailDialog).not.toBeVisible();
   });
 });

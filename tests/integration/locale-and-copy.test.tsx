@@ -24,9 +24,7 @@ describe('Integration — Bilingual IT/EN Switching, Reload Persistence & Copy G
     const { container, unmount } = render(<BookclubTarotApp storage={storage} />);
 
     expect(document.documentElement.lang).toBe('it');
-    expect(container.querySelector('h1')?.textContent?.trim()).toBe(
-      'Tarocchi del Book Club',
-    );
+    expect(container.querySelector('h1')?.textContent?.trim()).toBe('Book Club Tarot');
 
     // Deal 3 cards and open the first card
     fireEvent.click(

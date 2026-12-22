@@ -16,7 +16,6 @@ export interface UiDictionary {
   readonly drawnCounter: (count: number, max: number) => string;
   readonly emptyTableHint: string;
   readonly clickCardCue: string;
-  readonly slotTitle: (position: number) => string;
   readonly emptySlotCue: string;
   readonly cardAriaLabel: (
     position: number,
@@ -43,6 +42,12 @@ export interface UiDictionary {
   readonly prevCardLabel: string;
   readonly nextCardLabel: string;
   readonly dialogPositionBadge: (current: number, total: number) => string;
+  readonly zoomArtworkCue: string;
+  readonly zoomArtworkAria: (title: string) => string;
+  readonly lightboxCloseAria: string;
+  readonly lightboxArtworkClickAria: (title: string) => string;
+  readonly lightboxBrokenFallback: string;
+  readonly announceZoomOpened: (title: string) => string;
   readonly keywordsHeading: string;
   readonly literaryMeaningHeading: string;
   readonly discussionHintsHeading: string;
@@ -62,7 +67,7 @@ export interface UiDictionary {
 
 export const UI_COPY: LocalizedCopy<UiDictionary> = {
   it: {
-    appTitle: 'Tarocchi del Book Club',
+    appTitle: 'Book Club Tarot',
     appSubtitle:
       'Pesca fino a cinque Arcani Maggiori per accendere la discussione letteraria.',
     languageLabel: 'Seleziona lingua',
@@ -86,7 +91,6 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     emptyTableHint:
       'Tocca il mazzo o scegli una stesa rapida per evocare gli archetipi della tua discussione.',
     clickCardCue: 'Apri spunti',
-    slotTitle: (position) => `Carta ${position}`,
     emptySlotCue: 'In attesa di una carta',
     cardAriaLabel: (position, numeral, title, modifierLabel) =>
       modifierLabel
@@ -115,6 +119,12 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     prevCardLabel: 'Carta precedente',
     nextCardLabel: 'Carta successiva',
     dialogPositionBadge: (current, total) => `Carta ${current} di ${total}`,
+    zoomArtworkCue: 'Ingrandisci',
+    zoomArtworkAria: (title) => `Ingrandisci l'illustrazione completa di ${title}`,
+    lightboxCloseAria: 'Chiudi vista ingrandita',
+    lightboxArtworkClickAria: (title) => `${title} — clicca per tornare ai dettagli`,
+    lightboxBrokenFallback: 'Illustrazione non disponibile al momento.',
+    announceZoomOpened: (title) => `Vista ingrandita aperta per ${title}.`,
     keywordsHeading: 'Parole chiave letterarie',
     literaryMeaningHeading: 'Chiave di lettura narrativa',
     discussionHintsHeading: 'Spunti per la discussione del Book Club',
@@ -158,7 +168,6 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     emptyTableHint:
       'Tap the deck or choose a quick spread to reveal archetypes for your book discussion.',
     clickCardCue: 'View hints',
-    slotTitle: (position) => `Card ${position}`,
     emptySlotCue: 'Awaiting a card',
     cardAriaLabel: (position, numeral, title, modifierLabel) =>
       modifierLabel
@@ -187,6 +196,12 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     prevCardLabel: 'Previous card',
     nextCardLabel: 'Next card',
     dialogPositionBadge: (current, total) => `Card ${current} of ${total}`,
+    zoomArtworkCue: 'Full view',
+    zoomArtworkAria: (title) => `Enlarge full artwork for ${title}`,
+    lightboxCloseAria: 'Close enlarged view',
+    lightboxArtworkClickAria: (title) => `${title} — click to return to details`,
+    lightboxBrokenFallback: 'Illustration is currently unavailable.',
+    announceZoomOpened: (title) => `Enlarged artwork view opened for ${title}.`,
     keywordsHeading: 'Literary Keywords',
     literaryMeaningHeading: 'Narrative Interpretation',
     discussionHintsHeading: 'Book Club Discussion Hints',

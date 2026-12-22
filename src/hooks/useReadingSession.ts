@@ -42,6 +42,7 @@ export interface UseReadingSessionOptions {
 
 export interface UseReadingSessionResult {
   readonly state: ReadingState;
+  readonly isArtworkZoomed: boolean;
   readonly dealBatch: ReadonlyMap<CardId, number>;
   readonly detailNavDirection: -1 | 0 | 1;
   readonly fallbackGuideText: string;
@@ -53,6 +54,8 @@ export interface UseReadingSessionResult {
   readonly openCard: (index: number) => void;
   readonly stepDetail: (delta: -1 | 1) => void;
   readonly closeDetail: () => void;
+  readonly openArtworkZoom: () => void;
+  readonly closeArtworkZoom: () => void;
   readonly reset: () => void;
   readonly changeLocale: (locale: Locale) => void;
   readonly copyGuide: () => Promise<void>;
@@ -61,6 +64,7 @@ export interface UseReadingSessionResult {
 
 interface SessionReducerState {
   readonly reading: ReadingState;
+  readonly isArtworkZoomed: boolean;
   readonly dealBatch: ReadonlyMap<CardId, number>;
   readonly detailNavDirection: -1 | 0 | 1;
   readonly announcement: LiveAnnouncement;
@@ -82,6 +86,8 @@ type SessionAction =
   | { readonly type: 'OPEN_CARD'; readonly index: number }
   | { readonly type: 'STEP_DETAIL'; readonly delta: -1 | 1 }
   | { readonly type: 'CLOSE_DETAIL' }
+  | { readonly type: 'OPEN_ARTWORK_ZOOM' }
+  | { readonly type: 'CLOSE_ARTWORK_ZOOM' }
   | { readonly type: 'RESET'; readonly rng?: RandomGenerator }
   | { readonly type: 'SET_LOCALE'; readonly locale: Locale }
   | {
@@ -101,6 +107,7 @@ function createInitialSessionState(
   const restored = loadReadingSession(storage);
   return {
     reading: createInitialReadingState(restored, rng),
+    isArtworkZoomed: false,
     dealBatch: new Map(),
     detailNavDirection: 0,
     announcement: { id: 0, message: '' },
@@ -276,13 +283,44 @@ function sessionReducer(
 
     case 'CLOSE_DETAIL': {
       const nextReading = closeCardDetail(reading);
-      if (nextReading === reading) {
+      if (nextReading === reading && !current.isArtworkZoomed) {
         return current;
       }
       return {
         ...current,
         reading: nextReading,
+        isArtworkZoomed: false,
         detailNavDirection: 0,
+      };
+    }
+
+    case 'OPEN_ARTWORK_ZOOM': {
+      const slot =
+        reading.activeCardIndex !== null
+          ? reading.drawn[reading.activeCardIndex]
+          : undefined;
+      if (!slot || current.isArtworkZoomed) {
+        return current;
+      }
+      const card = getCardById(slot.cardId);
+      return {
+        ...current,
+        isArtworkZoomed: true,
+        detailNavDirection: 0,
+        announcement: nextAnnouncement(
+          current.announcement,
+          copy.announceZoomOpened(card.title[reading.locale]),
+        ),
+      };
+    }
+
+    case 'CLOSE_ARTWORK_ZOOM': {
+      if (!current.isArtworkZoomed) {
+        return current;
+      }
+      return {
+        ...current,
+        isArtworkZoomed: false,
       };
     }
 
@@ -290,6 +328,7 @@ function sessionReducer(
       const nextReading = resetReading(reading, action.rng);
       return {
         reading: nextReading,
+        isArtworkZoomed: false,
         dealBatch: new Map(),
         detailNavDirection: 0,
         announcement: nextAnnouncement(current.announcement, copy.announceReset),
@@ -376,6 +415,14 @@ export function useReadingSession(
     dispatch({ type: 'CLOSE_DETAIL' });
   }, []);
 
+  const openArtworkZoom = useCallback(() => {
+    dispatch({ type: 'OPEN_ARTWORK_ZOOM' });
+  }, []);
+
+  const closeArtworkZoom = useCallback(() => {
+    dispatch({ type: 'CLOSE_ARTWORK_ZOOM' });
+  }, []);
+
   const reset = useCallback(() => {
     dispatch({ type: 'RESET', rng });
   }, [rng]);
@@ -420,6 +467,7 @@ export function useReadingSession(
 
   return {
     state: session.reading,
+    isArtworkZoomed: session.isArtworkZoomed,
     dealBatch: session.dealBatch,
     detailNavDirection: session.detailNavDirection,
     fallbackGuideText,
@@ -431,6 +479,8 @@ export function useReadingSession(
     openCard,
     stepDetail,
     closeDetail,
+    openArtworkZoom,
+    closeArtworkZoom,
     reset,
     changeLocale,
     copyGuide,

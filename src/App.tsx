@@ -1,5 +1,6 @@
 import { MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useRef } from 'react';
+import { CardArtworkLightbox } from './components/CardArtworkLightbox';
 import { CardDetailDialog } from './components/CardDetailDialog';
 import { CopyFallbackDialog } from './components/CopyFallbackDialog';
 import { DeckAltar } from './components/DeckAltar';
@@ -26,6 +27,7 @@ export interface BookclubTarotAppProps {
 export function BookclubTarotApp({ storage, rng, copyFn }: BookclubTarotAppProps) {
   const {
     state,
+    isArtworkZoomed,
     dealBatch,
     detailNavDirection,
     fallbackGuideText,
@@ -37,6 +39,8 @@ export function BookclubTarotApp({ storage, rng, copyFn }: BookclubTarotAppProps
     openCard,
     stepDetail,
     closeDetail,
+    openArtworkZoom,
+    closeArtworkZoom,
     reset,
     changeLocale,
     copyGuide,
@@ -45,6 +49,7 @@ export function BookclubTarotApp({ storage, rng, copyFn }: BookclubTarotAppProps
 
   const cardButtonsRef = useRef<Map<number, HTMLButtonElement | null>>(new Map());
   const copyButtonRef = useRef<HTMLButtonElement | null>(null);
+  const artworkTriggerRef = useRef<HTMLButtonElement | null>(null);
   const lastTriggerCardIndexRef = useRef<number | null>(null);
 
   const registerCardButtonRef = useCallback(
@@ -96,6 +101,11 @@ export function BookclubTarotApp({ storage, rng, copyFn }: BookclubTarotAppProps
     closeFallback();
     copyButtonRef.current?.focus();
   }, [closeFallback]);
+
+  const handleCloseArtworkZoom = useCallback(() => {
+    closeArtworkZoom();
+    artworkTriggerRef.current?.focus();
+  }, [closeArtworkZoom]);
 
   const handleReset = useCallback(() => {
     lastTriggerCardIndexRef.current = null;
@@ -150,6 +160,16 @@ export function BookclubTarotApp({ storage, rng, copyFn }: BookclubTarotAppProps
         onStep={handleStepDetail}
         onToggleModifier={setModifier}
         onRandomModifier={randomizeModifier}
+        onZoomArtwork={openArtworkZoom}
+        artworkTriggerRef={artworkTriggerRef}
+      />
+
+      <CardArtworkLightbox
+        open={isArtworkZoomed}
+        state={state}
+        navDirection={detailNavDirection}
+        onClose={handleCloseArtworkZoom}
+        onStep={handleStepDetail}
       />
 
       <CopyFallbackDialog

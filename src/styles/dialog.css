@@ -133,6 +133,56 @@
   background: var(--surface-card);
 }
 
+.dialog-card-frame--interactive {
+  appearance: none;
+  padding: 0;
+  display: block;
+  cursor: zoom-in;
+  transition:
+    transform var(--duration-fast) var(--ease-luxury),
+    border-color var(--duration-fast) var(--ease-luxury),
+    box-shadow var(--duration-fast) var(--ease-luxury);
+}
+
+.dialog-card-frame--interactive:hover,
+.dialog-card-frame--interactive:focus-visible {
+  transform: translateY(-3px);
+  border-color: var(--gold-bright);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.dialog-zoom-cue {
+  position: absolute;
+  left: 50%;
+  bottom: 0.7rem;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--radius-pill);
+  background: rgb(9 13 26 / 0.9);
+  border: 1px solid var(--gold-border);
+  color: var(--gold-bright);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-luxury),
+    border-color var(--duration-fast) var(--ease-luxury);
+}
+
+.dialog-card-frame--interactive:hover .dialog-zoom-cue,
+.dialog-card-frame--interactive:focus-visible .dialog-zoom-cue {
+  background: rgb(18 26 50 / 0.96);
+  border-color: var(--gold-bright);
+}
+
 .dialog-card-img {
   width: 100%;
   height: 100%;

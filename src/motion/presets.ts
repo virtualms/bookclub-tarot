@@ -135,3 +135,26 @@ export function getDetailContentVariants(direction: -1 | 0 | 1): Variants {
     },
   };
 }
+
+/** Smooth full-artwork lightbox entrance without scaling interactive controls below 1.0. */
+export const LIGHTBOX_SURFACE_VARIANTS: Variants = {
+  initial: { opacity: 0, y: 10 },
+  animate: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: MOTION_TIMING.dialogSec, ease: LUXURY_EASE },
+  },
+};
+
+/** Directional entrance transition when stepping cards inside CardArtworkLightbox. */
+export function getLightboxArtworkVariants(direction: -1 | 0 | 1): Variants {
+  const offset = direction === 0 ? 0 : direction * 24;
+  return {
+    initial: { opacity: 0, x: offset },
+    animate: {
+      opacity: 1,
+      x: 0,
+      transition: { duration: MOTION_TIMING.contentSwapSec, ease: LUXURY_EASE },
+    },
+  };
+}

@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, RefObject } from 'react';
 import { getCardById } from '../data/deck';
 import { getUiCopy } from '../data/i18n';
 import { NARRATIVE_MODIFIERS, getModifierById } from '../data/positions';
@@ -20,6 +20,8 @@ export interface CardDetailDialogProps {
   readonly onStep: (delta: -1 | 1) => void;
   readonly onToggleModifier: (index: number, modifierId: ModifierId | null) => void;
   readonly onRandomModifier: (index: number) => void;
+  readonly onZoomArtwork: () => void;
+  readonly artworkTriggerRef?: RefObject<HTMLButtonElement | null>;
 }
 
 export function CardDetailDialog({
@@ -29,6 +31,8 @@ export function CardDetailDialog({
   onStep,
   onToggleModifier,
   onRandomModifier,
+  onZoomArtwork,
+  artworkTriggerRef,
 }: CardDetailDialogProps) {
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const wasOpenRef = useRef(false);
@@ -121,7 +125,14 @@ export function CardDetailDialog({
             animate="animate"
           >
             <div className="dialog-artwork-col">
-              <div className="dialog-card-frame">
+              <button
+                ref={artworkTriggerRef}
+                type="button"
+                className="dialog-card-frame dialog-card-frame--interactive"
+                data-action="zoom-artwork"
+                aria-label={copy.zoomArtworkAria(card.title[locale])}
+                onClick={onZoomArtwork}
+              >
                 <img
                   className={`dialog-card-img ${brokenCardId === card.id ? 'tarot-card-img--broken' : ''}`}
                   src={card.imagePath}
@@ -133,7 +144,10 @@ export function CardDetailDialog({
                   onError={() => setBrokenCardId(card.id)}
                 />
                 <ArtNouveauFrameSvg />
-              </div>
+                <span className="dialog-zoom-cue" aria-hidden="true">
+                  ⤢ {copy.zoomArtworkCue}
+                </span>
+              </button>
             </div>
 
             <div className="dialog-copy-col">

@@ -5,6 +5,7 @@ export interface ModalDialogProps {
   readonly open: boolean;
   readonly labelledBy: string;
   readonly compact?: boolean;
+  readonly variant?: 'default' | 'compact' | 'lightbox';
   readonly onClose: () => void;
   readonly onKeyDown?: (event: KeyboardEvent<HTMLDialogElement>) => void;
   readonly children: ReactNode;
@@ -38,6 +39,7 @@ export function ModalDialog({
   open,
   labelledBy,
   compact = false,
+  variant,
   onClose,
   onKeyDown,
   children,
@@ -85,7 +87,13 @@ export function ModalDialog({
     onKeyDown?.(event);
   };
 
-  const className = compact ? 'tarot-dialog tarot-dialog--compact' : 'tarot-dialog';
+  const resolvedVariant = variant ?? (compact ? 'compact' : 'default');
+  const className =
+    resolvedVariant === 'compact'
+      ? 'tarot-dialog tarot-dialog--compact'
+      : resolvedVariant === 'lightbox'
+        ? 'tarot-dialog tarot-dialog--lightbox'
+        : 'tarot-dialog';
 
   return (
     <dialog

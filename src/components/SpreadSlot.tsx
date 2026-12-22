@@ -41,7 +41,6 @@ export function SpreadSlot({
       <li className="spread-slot" data-slot={position}>
         <div className="slot-header">
           <span className="slot-index">0{position}</span>
-          <span className="slot-lens">{copy.slotTitle(position)}</span>
         </div>
 
         <TarotCard
@@ -73,7 +72,6 @@ export function SpreadSlot({
     <li className="spread-slot" data-slot={position}>
       <div className="slot-header">
         <span className="slot-index">0{position}</span>
-        <span className="slot-lens">{copy.slotTitle(position)}</span>
       </div>
       <div className="empty-slot-placeholder" aria-label={copy.emptySlotLabel(position)}>
         <span className="empty-slot-star" aria-hidden="true">

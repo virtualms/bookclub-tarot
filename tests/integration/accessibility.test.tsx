@@ -48,6 +48,10 @@ describe('Integration — Automated Accessibility (axe-core, FR-007, SC-002)', (
       container.querySelector('[data-action="open-card"][data-card-index="0"]')!,
     );
     await expectNoA11yViolations(container);
+
+    // Open full-artwork zoom lightbox and verify WCAG AA compliance
+    fireEvent.click(container.querySelector('[data-action="zoom-artwork"]')!);
+    await expectNoA11yViolations(container);
   });
 
   it('passes axe-core checks when the clipboard fallback dialog is open', async () => {
