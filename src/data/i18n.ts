@@ -64,7 +64,7 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
   it: {
     appTitle: 'Tarocchi del Book Club',
     appSubtitle:
-      'Pesca fino a cinque Arcani Maggiori per accendere la discussione letteraria del tuo club del libro.',
+      'Pesca fino a cinque Arcani Maggiori per accendere la discussione letteraria.',
     languageLabel: 'Seleziona lingua',
     deckRegionLabel: 'Mazzo e controlli di lettura',
     spreadRegionLabel: 'Stesa delle carte pescate',
@@ -141,7 +141,7 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
   en: {
     appTitle: 'Bookclub Tarot',
     appSubtitle:
-      'Draw up to five Major Arcana cards to spark rich literary conversation in your book club.',
+      'Draw up to five Major Arcana cards to spark rich literary conversation.',
     languageLabel: 'Select language',
     deckRegionLabel: 'Tarot deck and reading controls',
     spreadRegionLabel: 'Drawn tarot card spread',
