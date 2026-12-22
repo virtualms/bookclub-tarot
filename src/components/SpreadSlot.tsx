@@ -14,6 +14,8 @@ export interface SpreadSlotProps {
   readonly locale: Locale;
   readonly dealStaggerOrder?: number;
   readonly revealStaggerOrder?: number;
+  readonly presentationMode?: boolean;
+  readonly isIcebreakerSource?: boolean;
   readonly isDragging?: boolean;
   readonly isDropTarget?: boolean;
   readonly onDrawOne: () => void;
@@ -47,6 +49,8 @@ export function SpreadSlot({
   locale,
   dealStaggerOrder,
   revealStaggerOrder,
+  presentationMode = false,
+  isIcebreakerSource = false,
   isDragging = false,
   isDropTarget = false,
   onDrawOne,
@@ -69,13 +73,15 @@ export function SpreadSlot({
   if (slot) {
     const card = getCardById(slot.cardId);
     const activeMod = slot.modifierId ? getModifierById(slot.modifierId) : null;
-    const canReorder = totalDrawn > 1;
+    const canReorder = !presentationMode && totalDrawn > 1;
     const canMoveLeft = canReorder && index > 0;
     const canMoveRight = canReorder && index < totalDrawn - 1;
-    const showActionRow = canReorder || slot.revealed;
+    const showActionRow = !presentationMode && (canReorder || slot.revealed);
 
     const slotClassName = [
       'spread-slot',
+      presentationMode ? 'spread-slot--presentation' : '',
+      isIcebreakerSource ? 'spread-slot--icebreaker' : '',
       isDragging ? 'spread-slot--dragging' : '',
       isDropTarget ? 'spread-slot--drop-target' : '',
     ]
@@ -86,6 +92,7 @@ export function SpreadSlot({
       <li
         className={slotClassName}
         data-slot={position}
+        data-icebreaker-source={isIcebreakerSource ? 'true' : undefined}
         draggable={canReorder}
         onDragStart={(event) => onDragStartSlot?.(index, event)}
         onDragOver={(event) => onDragOverSlot?.(index, event)}
@@ -111,6 +118,17 @@ export function SpreadSlot({
           onReveal={onRevealCard}
           buttonRef={(el) => registerCardButtonRef(index, el)}
         />
+
+        {presentationMode && slot.revealed && activeMod ? (
+          <div className="presentation-lens-wrap">
+            <span
+              className="presentation-lens-badge"
+              data-testid="presentation-lens-badge"
+            >
+              ✦ {activeMod.label[locale]}
+            </span>
+          </div>
+        ) : null}
 
         {showActionRow ? (
           <div className="slot-actions-bar">
@@ -160,7 +178,7 @@ export function SpreadSlot({
           </div>
         ) : null}
 
-        {slot.revealed ? (
+        {!presentationMode && slot.revealed ? (
           <CardModifierBar
             cardTitle={card.title[locale]}
             position={position}

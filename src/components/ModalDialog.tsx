@@ -81,6 +81,7 @@ export function ModalDialog({
   const handleKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
     if (open && event.key === 'Escape') {
       event.preventDefault();
+      event.stopPropagation();
       onClose();
       return;
     }

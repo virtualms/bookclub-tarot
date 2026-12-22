@@ -99,4 +99,30 @@ describe('Integration — Automated Accessibility (axe-core, FR-007, SC-002)', (
     });
     await expectNoA11yViolations(container);
   });
+
+  it('passes axe-core checks for active table Icebreaker Spotlight, highlighted card prompt, and Presentation Mode', async () => {
+    const { container } = render(
+      <BookclubTarotApp
+        storage={createMemoryStorage()}
+        shareHash="#r=1.it.00:s,09,19:r"
+      />,
+    );
+
+    // Table Icebreaker Spotlight active
+    fireEvent.click(container.querySelector('[data-action="pick-table-icebreaker"]')!);
+    expect(
+      container.querySelector('[data-testid="icebreaker-spotlight"]'),
+    ).not.toBeNull();
+    await expectNoA11yViolations(container);
+
+    // Open source card with highlighted prompt inside CardDetailDialog
+    fireEvent.click(container.querySelector('[data-action="icebreaker-open-card"]')!);
+    await expectNoA11yViolations(container);
+
+    // Close detail and enter Presentation Mode with floating bar & active spotlight
+    fireEvent.click(container.querySelector('[data-action="close-dialog"]')!);
+    fireEvent.click(container.querySelector('[data-action="toggle-presentation"]')!);
+    expect(container.querySelector('[data-testid="presentation-bar"]')).not.toBeNull();
+    await expectNoA11yViolations(container);
+  });
 });

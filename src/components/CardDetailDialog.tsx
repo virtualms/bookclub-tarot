@@ -1,4 +1,4 @@
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, RefObject } from 'react';
 import { getCardById } from '../data/deck';
@@ -16,11 +16,13 @@ import { ArtNouveauFrameSvg } from './artwork/ArtNouveauFrameSvg';
 export interface CardDetailDialogProps {
   readonly state: ReadingState;
   readonly navDirection: -1 | 0 | 1;
+  readonly highlightedPromptIndex?: number | null;
   readonly onClose: () => void;
   readonly onStep: (delta: -1 | 1) => void;
   readonly onRedrawCard: (index: number) => void;
   readonly onToggleModifier: (index: number, modifierId: ModifierId | null) => void;
   readonly onRandomModifier: (index: number) => void;
+  readonly onPickCardIcebreaker?: () => void;
   readonly onZoomArtwork: () => void;
   readonly artworkTriggerRef?: RefObject<HTMLButtonElement | null>;
 }
@@ -28,19 +30,23 @@ export interface CardDetailDialogProps {
 export function CardDetailDialog({
   state,
   navDirection,
+  highlightedPromptIndex = null,
   onClose,
   onStep,
   onRedrawCard,
   onToggleModifier,
   onRandomModifier,
+  onPickCardIcebreaker,
   onZoomArtwork,
   artworkTriggerRef,
 }: CardDetailDialogProps) {
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const redrawButtonRef = useRef<HTMLButtonElement | null>(null);
+  const hintItemRefs = useRef<Map<number, HTMLLIElement | null>>(new Map());
   const wasOpenRef = useRef(false);
   const pendingRedrawFocusRef = useRef(false);
   const [brokenCardId, setBrokenCardId] = useState<CardId | null>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   const cardIndex = state.activeCardIndex;
   const slot = cardIndex !== null ? state.drawn[cardIndex] : undefined;
@@ -61,6 +67,19 @@ export function CardDetailDialog({
       redrawButtonRef.current?.focus();
     }
   }, [isOpen, slot?.cardId]);
+
+  useEffect(() => {
+    if (!isOpen || highlightedPromptIndex === null) {
+      return;
+    }
+    const target = hintItemRefs.current.get(highlightedPromptIndex);
+    if (target && typeof target.scrollIntoView === 'function') {
+      target.scrollIntoView({
+        block: 'nearest',
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      });
+    }
+  }, [isOpen, slot?.cardId, highlightedPromptIndex, prefersReducedMotion]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
     if (!isOpen || !showNav) return;
@@ -273,18 +292,52 @@ export function CardDetailDialog({
               </section>
 
               <section aria-labelledby="dialog-hints-heading">
-                <h3 id="dialog-hints-heading" className="dialog-section-label">
-                  {copy.discussionHintsHeading}
-                </h3>
+                <div className="dialog-hints-head">
+                  <h3 id="dialog-hints-heading" className="dialog-section-label">
+                    {copy.discussionHintsHeading}
+                  </h3>
+                  {onPickCardIcebreaker ? (
+                    <button
+                      type="button"
+                      className="modifier-chip modifier-chip--random dialog-icebreaker-btn"
+                      data-action="pick-card-icebreaker"
+                      aria-label={copy.cardIcebreakerAria(card.title[locale])}
+                      onClick={onPickCardIcebreaker}
+                    >
+                      ✦ {copy.cardIcebreakerCta}
+                    </button>
+                  ) : null}
+                </div>
                 <ol className="hints-list">
-                  {card.discussionHints[locale].map((hint, idx) => (
-                    <li key={hint} className="hint-item">
-                      <span className="hint-number" aria-hidden="true">
-                        {idx + 1}.
-                      </span>
-                      <span>{hint}</span>
-                    </li>
-                  ))}
+                  {card.discussionHints[locale].map((hint, idx) => {
+                    const isHighlighted = highlightedPromptIndex === idx;
+                    return (
+                      <li
+                        key={hint}
+                        ref={(el) => {
+                          if (el) {
+                            hintItemRefs.current.set(idx, el);
+                          } else {
+                            hintItemRefs.current.delete(idx);
+                          }
+                        }}
+                        className={`hint-item ${isHighlighted ? 'hint-item--highlighted' : ''}`}
+                        data-icebreaker-highlighted={isHighlighted ? 'true' : undefined}
+                      >
+                        <span className="hint-number" aria-hidden="true">
+                          {idx + 1}.
+                        </span>
+                        <span className="hint-body">
+                          {isHighlighted ? (
+                            <span className="hint-highlight-badge">
+                              ✦ {copy.cardIcebreakerBadge}
+                            </span>
+                          ) : null}
+                          <span>{hint}</span>
+                        </span>
+                      </li>
+                    );
+                  })}
                 </ol>
               </section>
             </div>

@@ -261,6 +261,17 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     const detailDialog = page.locator('dialog[aria-labelledby="card-detail-title"]');
     const lightboxDialog = page.locator('dialog[aria-labelledby="lightbox-card-title"]');
     await expect(detailDialog).toBeVisible();
+    await expect
+      .poll(() =>
+        detailDialog
+          .locator('.dialog-card-img')
+          .evaluate(
+            (node) =>
+              (node as HTMLImageElement).complete &&
+              (node as HTMLImageElement).naturalWidth > 0,
+          ),
+      )
+      .toBe(true);
 
     // Measure zoom open latency (<150ms per SC-001)
     const elapsedMs = await page.evaluate(
@@ -494,5 +505,146 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
       .withTags(['wcag2a', 'wcag2aa'])
       .analyze();
     expect(axeRitual.violations).toEqual([]);
+  });
+
+  test('supports table & card random icebreakers, Presentation Mode clean stage, 3-layer Escape, bilingual live update, and passes axe WCAG AA', async ({
+    page,
+  }) => {
+    await page.goto('./');
+
+    // Empty table: both icebreaker and presentation buttons are disabled
+    const tableIcebreakerBtn = page.locator('[data-action="pick-table-icebreaker"]');
+    const presentationBtn = page.locator('[data-action="toggle-presentation"]');
+    await expect(tableIcebreakerBtn).toBeDisabled();
+    await expect(presentationBtn).toBeDisabled();
+
+    // Load a 3-card spread with 1 modifier and 1 face-down card via share link
+    await page.goto('./#r=1.it.00:s,09h,19:r');
+    await expect(tableIcebreakerBtn).toBeEnabled();
+    await expect(presentationBtn).toBeEnabled();
+
+    // Trigger table icebreaker -> spotlight appears & source card highlighted
+    await tableIcebreakerBtn.click();
+    const spotlight = page.getByTestId('icebreaker-spotlight');
+    await expect(spotlight).toBeVisible();
+    await expect(page.locator('[data-icebreaker-source="true"]')).toHaveCount(1);
+
+    const firstPromptIt = (
+      await page.getByTestId('icebreaker-spotlight-text').textContent()
+    )?.trim();
+    expect(firstPromptIt?.length).toBeGreaterThan(0);
+
+    // Switch language IT -> EN -> spotlight prompt translates live without closing
+    await page.locator('[data-action="set-locale"][data-locale="en"]').click();
+    const firstPromptEn = (
+      await page.getByTestId('icebreaker-spotlight-text').textContent()
+    )?.trim();
+    expect(firstPromptEn).not.toBe(firstPromptIt);
+
+    // Pick another prompt -> must differ from previous
+    await page.locator('[data-action="icebreaker-another"]').click();
+    const secondPromptEn = (
+      await page.getByTestId('icebreaker-spotlight-text').textContent()
+    )?.trim();
+    expect(secondPromptEn).not.toBe(firstPromptEn);
+
+    // Open source card -> exact prompt highlighted inside CardDetailDialog
+    await page.locator('[data-action="icebreaker-open-card"]').click();
+    const detailDialog = page.locator('dialog[aria-labelledby="card-detail-title"]');
+    await expect(detailDialog).toBeVisible();
+    await expect(
+      detailDialog.locator('[data-icebreaker-highlighted="true"]'),
+    ).toContainText(secondPromptEn!);
+
+    // In-card icebreaker picks a different prompt on the same card (and meets >=44px touch target on mobile)
+    const cardIcebreakerBtn = detailDialog.locator(
+      '[data-action="pick-card-icebreaker"]',
+    );
+    const viewport = page.viewportSize();
+    if (viewport && viewport.width <= 760) {
+      const cardIcebreakerBox = await cardIcebreakerBtn.boundingBox();
+      expect(cardIcebreakerBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+    await cardIcebreakerBtn.click();
+    const nextCardHighlight = (
+      await detailDialog.locator('[data-icebreaker-highlighted="true"]').textContent()
+    )?.trim();
+    expect(nextCardHighlight).not.toContain(secondPromptEn!);
+
+    await page.keyboard.press('Escape');
+    await expect(detailDialog).not.toBeVisible();
+
+    // Enter Presentation Mode
+    await presentationBtn.click();
+    await expect(page.locator('[data-presentation-mode="true"]')).toBeVisible();
+    await expect(page.locator('header.tarot-header')).toHaveCount(0);
+    await expect(page.locator('section.deck-altar')).toHaveCount(0);
+    await expect(page.locator('footer.tarot-footer')).toHaveCount(0);
+    await expect(page.locator('[data-action="draw-from-slot"]')).toHaveCount(0);
+    await expect(page.locator('.slot-actions-bar')).toHaveCount(0);
+    await expect(page.locator('.card-modifier-bar')).toHaveCount(0);
+    await expect(page.getByTestId('presentation-bar')).toBeVisible();
+    await expect(page.getByTestId('presentation-lens-badge')).toHaveCount(2);
+
+    // Zero horizontal overflow in Presentation Mode
+    const overflowPres = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(overflowPres).toBe(false);
+
+    // Verify >=44px mobile/tablet touch targets on Presentation Bar and Spotlight actions
+    if (viewport && viewport.width <= 760) {
+      const minPresTouchH = await page.evaluate(() => {
+        const selectors = [
+          '[data-action="presentation-icebreaker"]',
+          '[data-action="exit-presentation"]',
+          '[data-action="icebreaker-another"]',
+          '[data-action="icebreaker-open-card"]',
+          '[data-action="icebreaker-dismiss"]',
+        ];
+        return Math.min(
+          ...selectors.map((sel) => {
+            const rect = document.querySelector(sel)?.getBoundingClientRect();
+            return rect ? rect.height : 0;
+          }),
+        );
+      });
+      expect(minPresTouchH).toBeGreaterThanOrEqual(44);
+    }
+
+    // WCAG AA axe audit in Presentation Mode with active spotlight
+    const axePresentation = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(axePresentation.violations).toEqual([]);
+
+    // Reveal concealed card inside Presentation Mode
+    await page.locator('[data-action="reveal-card"]').first().click();
+    await expect(page.locator('[data-action="reveal-card"]')).toHaveCount(0);
+    await expect(page.locator('[data-action="open-card"]')).toHaveCount(3);
+
+    // 3-layer Escape: open card -> open artwork zoom -> Escape x3
+    await page.locator('[data-action="open-card"][data-card-index="0"]').click();
+    await expect(detailDialog).toBeVisible();
+    await detailDialog.locator('[data-action="zoom-artwork"]').click();
+    const lightboxDialog = page.locator('dialog[aria-labelledby="lightbox-card-title"]');
+    await expect(lightboxDialog).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(lightboxDialog).not.toBeVisible();
+    await expect(detailDialog).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(detailDialog).not.toBeVisible();
+    await expect(page.locator('[data-presentation-mode="true"]')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-presentation-mode="true"]')).toHaveCount(0);
+    await expect(presentationBtn).toBeFocused();
+
+    // Reload confirms transience: standard table loads with no stale spotlight or presentation state
+    await page.reload();
+    await expect(page.locator('[data-presentation-mode="true"]')).toHaveCount(0);
+    await expect(spotlight).toHaveCount(0);
   });
 });

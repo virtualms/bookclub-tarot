@@ -470,6 +470,186 @@
     0 0 24px var(--gold-glow);
 }
 
+.spread-slot--icebreaker {
+  padding: 0.45rem;
+  margin: -0.45rem;
+  background: rgb(214 177 94 / 0.1);
+  box-shadow:
+    0 0 0 2px var(--gold-bright),
+    0 0 28px rgb(236 210 139 / 0.34);
+}
+
+/* Icebreaker Spotlight Banner */
+.icebreaker-spotlight {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(145deg, rgb(25 36 68 / 0.94), rgb(11 17 36 / 0.96));
+  border: 1.5px solid var(--gold-bright);
+  box-shadow:
+    0 18px 44px rgb(2 4 12 / 0.58),
+    0 0 28px rgb(214 177 94 / 0.2);
+}
+
+.icebreaker-spotlight--presentation {
+  max-width: 960px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.icebreaker-spotlight__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.icebreaker-spotlight__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.72rem;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(135deg, #cda652, #f0d797);
+  color: var(--text-ink);
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.icebreaker-spotlight__source {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--gold-bright);
+}
+
+.icebreaker-spotlight__lens {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.68rem;
+  border-radius: var(--radius-pill);
+  background: rgb(214 177 94 / 0.18);
+  border: 1px solid var(--gold-border);
+  color: var(--gold-bright);
+  font-family: var(--font-editorial);
+  font-size: 0.96rem;
+  font-weight: 600;
+}
+
+.icebreaker-spotlight__quote {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(1.22rem, 2.2vw, 1.58rem);
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--text-ivory);
+}
+
+.icebreaker-spotlight__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.icebreaker-spotlight__btn {
+  min-height: 44px;
+  padding: 0.52rem 1.05rem;
+  font-size: 0.82rem;
+}
+
+/* Presentation / Clean Table Mode */
+.tarot-shell--presentation {
+  max-width: 1520px;
+  min-height: 100dvh;
+  padding: var(--space-4) var(--space-4) var(--space-5);
+  gap: var(--space-4);
+}
+
+.tarot-shell--presentation .tarot-main {
+  flex: 1 1 auto;
+  justify-content: center;
+  gap: var(--space-5);
+}
+
+.presentation-bar {
+  position: sticky;
+  top: var(--space-3);
+  z-index: 20;
+  align-self: flex-end;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.4rem;
+  border-radius: var(--radius-pill);
+  background: rgb(10 15 31 / 0.92);
+  border: 1px solid var(--gold-border);
+  box-shadow: 0 12px 32px rgb(2 4 12 / 0.65);
+  backdrop-filter: blur(10px);
+}
+
+.presentation-bar__btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.5rem 1rem;
+  font-size: 0.82rem;
+}
+
+.spread-grid--presentation[data-card-count='1'] {
+  grid-template-columns: minmax(0, min(380px, 86vw));
+  justify-content: center;
+}
+
+.spread-grid--presentation[data-card-count='2'] {
+  grid-template-columns: repeat(2, minmax(0, min(350px, 44vw)));
+  justify-content: center;
+  gap: var(--space-6);
+}
+
+.spread-grid--presentation[data-card-count='3'] {
+  grid-template-columns: repeat(3, minmax(0, min(320px, 30vw)));
+  justify-content: center;
+  gap: var(--space-5);
+}
+
+.spread-grid--presentation[data-card-count='4'] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+.spread-grid--presentation[data-card-count='5'] {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.presentation-lens-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.2rem;
+}
+
+.presentation-lens-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.85rem;
+  border-radius: var(--radius-pill);
+  background: rgb(18 26 50 / 0.9);
+  border: 1px solid var(--gold-border);
+  color: var(--gold-bright);
+  font-family: var(--font-editorial);
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+}
+
 .slot-header {
   display: flex;
   flex-direction: column;
@@ -682,6 +862,15 @@
   .spread-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  .spread-grid--presentation[data-card-count='4'] {
+    grid-template-columns: repeat(2, minmax(0, min(330px, 44vw)));
+    justify-content: center;
+  }
+
+  .spread-grid--presentation[data-card-count='5'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 780px) {
@@ -796,10 +985,56 @@
     gap: 0.75rem;
   }
 
+  .spread-grid--presentation[data-card-count='1'] {
+    grid-template-columns: minmax(0, min(320px, 88vw));
+    justify-content: center;
+  }
+
+  .spread-grid--presentation[data-card-count='2'],
+  .spread-grid--presentation[data-card-count='3'],
+  .spread-grid--presentation[data-card-count='4'],
+  .spread-grid--presentation[data-card-count='5'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+
   .spread-slot:last-child:nth-child(odd) {
     grid-column: 1 / -1;
     width: calc((100% - 0.75rem) / 2);
     justify-self: center;
+  }
+
+  .spread-grid--presentation[data-card-count='1'] .spread-slot:last-child:nth-child(odd) {
+    grid-column: auto;
+    width: 100%;
+  }
+
+  .icebreaker-spotlight {
+    padding: 0.95rem 1rem;
+  }
+
+  .icebreaker-spotlight__actions {
+    width: 100%;
+  }
+
+  .icebreaker-spotlight__btn {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.78rem;
+  }
+
+  .presentation-bar {
+    align-self: stretch;
+    justify-content: space-between;
+    border-radius: var(--radius-md);
+  }
+
+  .presentation-bar__btn {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.78rem;
   }
 
   .slot-header {
@@ -876,7 +1111,12 @@
     justify-content: center;
   }
 
-  .spread-grid {
+  .spread-grid,
+  .spread-grid--presentation[data-card-count='1'],
+  .spread-grid--presentation[data-card-count='2'],
+  .spread-grid--presentation[data-card-count='3'],
+  .spread-grid--presentation[data-card-count='4'],
+  .spread-grid--presentation[data-card-count='5'] {
     grid-template-columns: minmax(0, 268px);
     justify-content: center;
     gap: var(--space-4);

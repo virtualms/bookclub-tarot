@@ -19,6 +19,7 @@ export interface DeckAltarProps {
   readonly drawnCount: number;
   readonly revealedCount: number;
   readonly dealFaceDown: boolean;
+  readonly isPresentationMode: boolean;
   readonly shuffleVersion: number;
   readonly copyStatus: CopyStatus;
   readonly shareStatus: ShareStatus;
@@ -27,12 +28,16 @@ export interface DeckAltarProps {
   readonly onQuickDeal: (count: SlotNumber) => void;
   readonly onToggleDealFaceDown: () => void;
   readonly onRevealAll: () => void;
+  readonly onPickTableIcebreaker: () => void;
+  readonly onTogglePresentationMode: () => void;
   readonly onCopyGuide: () => void;
   readonly onShareSpread: () => void;
   readonly onReset: () => void;
   readonly onDismissShareNotice: () => void;
   readonly copyButtonRef?: RefObject<HTMLButtonElement | null>;
   readonly shareButtonRef?: RefObject<HTMLButtonElement | null>;
+  readonly icebreakerButtonRef?: RefObject<HTMLButtonElement | null>;
+  readonly presentationButtonRef?: RefObject<HTMLButtonElement | null>;
 }
 
 export function DeckAltar({
@@ -40,6 +45,7 @@ export function DeckAltar({
   drawnCount,
   revealedCount,
   dealFaceDown,
+  isPresentationMode,
   shuffleVersion,
   copyStatus,
   shareStatus,
@@ -48,12 +54,16 @@ export function DeckAltar({
   onQuickDeal,
   onToggleDealFaceDown,
   onRevealAll,
+  onPickTableIcebreaker,
+  onTogglePresentationMode,
   onCopyGuide,
   onShareSpread,
   onReset,
   onDismissShareNotice,
   copyButtonRef,
   shareButtonRef,
+  icebreakerButtonRef,
+  presentationButtonRef,
 }: DeckAltarProps) {
   const copy = getUiCopy(locale);
   const prefersReducedMotion = useReducedMotion();
@@ -155,6 +165,33 @@ export function DeckAltar({
               <span>{copy.revealAllCta}</span>
             </button>
           ) : null}
+
+          <button
+            ref={icebreakerButtonRef}
+            type="button"
+            className="btn btn--secondary"
+            data-action="pick-table-icebreaker"
+            aria-label={copy.tableIcebreakerAria}
+            disabled={revealedCount === 0}
+            onClick={onPickTableIcebreaker}
+          >
+            <span aria-hidden="true">✦</span>
+            <span>{copy.tableIcebreakerCta}</span>
+          </button>
+
+          <button
+            ref={presentationButtonRef}
+            type="button"
+            className="btn btn--secondary"
+            data-action="toggle-presentation"
+            aria-pressed={isPresentationMode}
+            aria-label={copy.presentationModeAria}
+            disabled={isEmpty}
+            onClick={onTogglePresentationMode}
+          >
+            <span aria-hidden="true">⤢</span>
+            <span>{copy.presentationModeCta}</span>
+          </button>
 
           {!isEmpty ? (
             <>

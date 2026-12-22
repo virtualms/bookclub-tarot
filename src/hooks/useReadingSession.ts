@@ -4,6 +4,13 @@ import { getUiCopy } from '../data/i18n';
 import { NARRATIVE_MODIFIERS, getModifierById } from '../data/positions';
 import { formatDiscussionGuide } from '../domain/discussion-guide';
 import {
+  getCardPrompts,
+  getIcebreakerKey,
+  getRevealedSpreadPrompts,
+  pickRandomIcebreaker,
+} from '../domain/icebreaker';
+import type { IcebreakerKey, IcebreakerPromptRef } from '../domain/icebreaker';
+import {
   MAX_SPREAD_CARDS,
   closeCardDetail,
   createInitialReadingState,
@@ -54,6 +61,9 @@ export interface UseReadingSessionOptions {
 export interface UseReadingSessionResult {
   readonly state: ReadingState;
   readonly isArtworkZoomed: boolean;
+  readonly isPresentationMode: boolean;
+  readonly tableIcebreaker: IcebreakerPromptRef | null;
+  readonly cardIcebreaker: IcebreakerPromptRef | null;
   readonly dealBatch: ReadonlyMap<CardId, number>;
   readonly revealBatch: ReadonlyMap<CardId, number>;
   readonly detailNavDirection: -1 | 0 | 1;
@@ -77,6 +87,12 @@ export interface UseReadingSessionResult {
   readonly closeDetail: () => void;
   readonly openArtworkZoom: () => void;
   readonly closeArtworkZoom: () => void;
+  readonly pickTableIcebreaker: () => void;
+  readonly dismissTableIcebreaker: () => void;
+  readonly openIcebreakerCard: () => void;
+  readonly pickCardIcebreaker: () => void;
+  readonly togglePresentationMode: () => void;
+  readonly exitPresentationMode: () => void;
   readonly reset: () => void;
   readonly changeLocale: (locale: Locale) => void;
   readonly copyGuide: () => Promise<void>;
@@ -89,6 +105,11 @@ export interface UseReadingSessionResult {
 interface SessionReducerState {
   readonly reading: ReadingState;
   readonly isArtworkZoomed: boolean;
+  readonly isPresentationMode: boolean;
+  readonly tableIcebreaker: IcebreakerPromptRef | null;
+  readonly tableIcebreakerHistory: readonly IcebreakerKey[];
+  readonly cardIcebreaker: IcebreakerPromptRef | null;
+  readonly cardIcebreakerHistory: readonly IcebreakerKey[];
   readonly dealBatch: ReadonlyMap<CardId, number>;
   readonly revealBatch: ReadonlyMap<CardId, number>;
   readonly detailNavDirection: -1 | 0 | 1;
@@ -135,6 +156,12 @@ type SessionAction =
   | { readonly type: 'CLOSE_DETAIL' }
   | { readonly type: 'OPEN_ARTWORK_ZOOM' }
   | { readonly type: 'CLOSE_ARTWORK_ZOOM' }
+  | { readonly type: 'PICK_TABLE_ICEBREAKER'; readonly rng?: RandomGenerator }
+  | { readonly type: 'DISMISS_TABLE_ICEBREAKER' }
+  | { readonly type: 'OPEN_ICEBREAKER_CARD' }
+  | { readonly type: 'PICK_CARD_ICEBREAKER'; readonly rng?: RandomGenerator }
+  | { readonly type: 'TOGGLE_PRESENTATION_MODE' }
+  | { readonly type: 'EXIT_PRESENTATION_MODE' }
   | { readonly type: 'RESET'; readonly rng?: RandomGenerator }
   | {
       readonly type: 'HYDRATE_FROM_SHARE';
@@ -184,6 +211,11 @@ function createInitialSessionState(
     return {
       reading: createInitialReadingState(decoded.payload, rng),
       isArtworkZoomed: false,
+      isPresentationMode: false,
+      tableIcebreaker: null,
+      tableIcebreakerHistory: [],
+      cardIcebreaker: null,
+      cardIcebreakerHistory: [],
       dealBatch: new Map(),
       revealBatch: new Map(),
       detailNavDirection: 0,
@@ -204,6 +236,11 @@ function createInitialSessionState(
         rng,
       ),
       isArtworkZoomed: false,
+      isPresentationMode: false,
+      tableIcebreaker: null,
+      tableIcebreakerHistory: [],
+      cardIcebreaker: null,
+      cardIcebreakerHistory: [],
       dealBatch: new Map(),
       revealBatch: new Map(),
       detailNavDirection: 0,
@@ -219,6 +256,11 @@ function createInitialSessionState(
   return {
     reading: createInitialReadingState(restored, rng),
     isArtworkZoomed: false,
+    isPresentationMode: false,
+    tableIcebreaker: null,
+    tableIcebreakerHistory: [],
+    cardIcebreaker: null,
+    cardIcebreakerHistory: [],
     dealBatch: new Map(),
     revealBatch: new Map(),
     detailNavDirection: 0,
@@ -383,6 +425,7 @@ function sessionReducer(
     }
 
     case 'REDRAW_CARD': {
+      const previousSlot = reading.drawn[action.index];
       const nextReading = redrawCard(reading, action.index, action.rng);
       if (nextReading === reading) {
         return current;
@@ -401,9 +444,24 @@ function sessionReducer(
         );
       }
 
+      const clearedTableIcebreaker =
+        previousSlot && current.tableIcebreaker?.cardId === previousSlot.cardId
+          ? null
+          : current.tableIcebreaker;
+      const nextTableHistory = previousSlot
+        ? current.tableIcebreakerHistory.filter(
+            (key) => !key.startsWith(`${previousSlot.cardId}:`),
+          )
+        : current.tableIcebreakerHistory;
+      const isRedrawnActiveDetail = reading.activeCardIndex === action.index;
+
       return {
         ...current,
         reading: nextReading,
+        tableIcebreaker: clearedTableIcebreaker,
+        tableIcebreakerHistory: nextTableHistory,
+        cardIcebreaker: isRedrawnActiveDetail ? null : current.cardIcebreaker,
+        cardIcebreakerHistory: isRedrawnActiveDetail ? [] : current.cardIcebreakerHistory,
         dealBatch: nextDealBatch,
         revealBatch: new Map(),
         detailNavDirection: 0,
@@ -515,6 +573,8 @@ function sessionReducer(
       return {
         ...current,
         reading: nextReading,
+        cardIcebreaker: null,
+        cardIcebreakerHistory: [],
         detailNavDirection: 0,
       };
     }
@@ -541,6 +601,8 @@ function sessionReducer(
       return {
         ...current,
         reading: nextReading,
+        cardIcebreaker: null,
+        cardIcebreakerHistory: [],
         detailNavDirection: action.delta,
         announcement,
       };
@@ -548,13 +610,19 @@ function sessionReducer(
 
     case 'CLOSE_DETAIL': {
       const nextReading = closeCardDetail(reading);
-      if (nextReading === reading && !current.isArtworkZoomed) {
+      if (
+        nextReading === reading &&
+        !current.isArtworkZoomed &&
+        current.cardIcebreaker === null
+      ) {
         return current;
       }
       return {
         ...current,
         reading: nextReading,
         isArtworkZoomed: false,
+        cardIcebreaker: null,
+        cardIcebreakerHistory: [],
         detailNavDirection: 0,
       };
     }
@@ -589,11 +657,138 @@ function sessionReducer(
       };
     }
 
+    case 'PICK_TABLE_ICEBREAKER': {
+      const candidates = getRevealedSpreadPrompts(reading.drawn);
+      const picked = pickRandomIcebreaker(
+        candidates,
+        current.tableIcebreakerHistory,
+        current.tableIcebreaker,
+        action.rng,
+      );
+      if (!picked) {
+        return current;
+      }
+
+      const card = getCardById(picked.selection.cardId);
+      const promptText =
+        card.discussionHints[reading.locale][picked.selection.promptIndex] ?? '';
+      return {
+        ...current,
+        tableIcebreaker: picked.selection,
+        tableIcebreakerHistory: picked.nextHistory,
+        announcement: nextAnnouncement(
+          current.announcement,
+          copy.announceIcebreaker(card.title[reading.locale], promptText),
+        ),
+      };
+    }
+
+    case 'DISMISS_TABLE_ICEBREAKER': {
+      if (current.tableIcebreaker === null) {
+        return current;
+      }
+      return {
+        ...current,
+        tableIcebreaker: null,
+      };
+    }
+
+    case 'OPEN_ICEBREAKER_CARD': {
+      const selected = current.tableIcebreaker;
+      if (!selected) {
+        return current;
+      }
+      const targetIndex = reading.drawn.findIndex(
+        (slot) => slot.cardId === selected.cardId && slot.revealed,
+      );
+      if (targetIndex === -1) {
+        return current;
+      }
+      const nextReading = openCardDetail(reading, targetIndex);
+      if (nextReading.activeCardIndex === null) {
+        return current;
+      }
+      return {
+        ...current,
+        reading: nextReading,
+        cardIcebreaker: selected,
+        cardIcebreakerHistory: [getIcebreakerKey(selected)],
+        detailNavDirection: 0,
+      };
+    }
+
+    case 'PICK_CARD_ICEBREAKER': {
+      if (reading.activeCardIndex === null) {
+        return current;
+      }
+      const activeSlot = reading.drawn[reading.activeCardIndex];
+      if (!activeSlot || !activeSlot.revealed) {
+        return current;
+      }
+      const candidates = getCardPrompts(activeSlot.cardId);
+      const picked = pickRandomIcebreaker(
+        candidates,
+        current.cardIcebreakerHistory,
+        current.cardIcebreaker,
+        action.rng,
+      );
+      if (!picked) {
+        return current;
+      }
+
+      const card = getCardById(picked.selection.cardId);
+      const promptText =
+        card.discussionHints[reading.locale][picked.selection.promptIndex] ?? '';
+      return {
+        ...current,
+        cardIcebreaker: picked.selection,
+        cardIcebreakerHistory: picked.nextHistory,
+        announcement: nextAnnouncement(
+          current.announcement,
+          copy.announceIcebreaker(card.title[reading.locale], promptText),
+        ),
+      };
+    }
+
+    case 'TOGGLE_PRESENTATION_MODE': {
+      if (!current.isPresentationMode && reading.drawn.length === 0) {
+        return current;
+      }
+      const nextPresentation = !current.isPresentationMode;
+      return {
+        ...current,
+        isPresentationMode: nextPresentation,
+        announcement: nextAnnouncement(
+          current.announcement,
+          copy.announcePresentationMode(nextPresentation),
+        ),
+      };
+    }
+
+    case 'EXIT_PRESENTATION_MODE': {
+      if (!current.isPresentationMode) {
+        return current;
+      }
+      return {
+        ...current,
+        isPresentationMode: false,
+        announcement: nextAnnouncement(
+          current.announcement,
+          copy.announcePresentationMode(false),
+        ),
+      };
+    }
+
     case 'RESET': {
       const nextReading = resetReading(reading, action.rng);
       return {
         reading: nextReading,
         isArtworkZoomed: false,
+        isPresentationMode: false,
+        tableIcebreaker: null,
+        tableIcebreakerHistory: [],
+        cardIcebreaker: null,
+        cardIcebreakerHistory: [],
         dealBatch: new Map(),
         revealBatch: new Map(),
         detailNavDirection: 0,
@@ -618,6 +813,12 @@ function sessionReducer(
           ...current,
           reading: nextReading,
           isArtworkZoomed: false,
+          isPresentationMode:
+            nextReading.drawn.length === 0 ? false : current.isPresentationMode,
+          tableIcebreaker: null,
+          tableIcebreakerHistory: [],
+          cardIcebreaker: null,
+          cardIcebreakerHistory: [],
           dealBatch: new Map(),
           revealBatch: new Map(),
           detailNavDirection: 0,
@@ -634,6 +835,11 @@ function sessionReducer(
           action.rng,
         ),
         isArtworkZoomed: false,
+        isPresentationMode: false,
+        tableIcebreaker: null,
+        tableIcebreakerHistory: [],
+        cardIcebreaker: null,
+        cardIcebreakerHistory: [],
         dealBatch: new Map(),
         revealBatch: new Map(),
         detailNavDirection: 0,
@@ -825,6 +1031,30 @@ export function useReadingSession(
     dispatch({ type: 'CLOSE_ARTWORK_ZOOM' });
   }, []);
 
+  const pickTableIcebreaker = useCallback(() => {
+    dispatch({ type: 'PICK_TABLE_ICEBREAKER', rng });
+  }, [rng]);
+
+  const dismissTableIcebreaker = useCallback(() => {
+    dispatch({ type: 'DISMISS_TABLE_ICEBREAKER' });
+  }, []);
+
+  const openIcebreakerCard = useCallback(() => {
+    dispatch({ type: 'OPEN_ICEBREAKER_CARD' });
+  }, []);
+
+  const pickCardIcebreaker = useCallback(() => {
+    dispatch({ type: 'PICK_CARD_ICEBREAKER', rng });
+  }, [rng]);
+
+  const togglePresentationMode = useCallback(() => {
+    dispatch({ type: 'TOGGLE_PRESENTATION_MODE' });
+  }, []);
+
+  const exitPresentationMode = useCallback(() => {
+    dispatch({ type: 'EXIT_PRESENTATION_MODE' });
+  }, []);
+
   const reset = useCallback(() => {
     dispatch({ type: 'RESET', rng });
   }, [rng]);
@@ -910,6 +1140,9 @@ export function useReadingSession(
   return {
     state: session.reading,
     isArtworkZoomed: session.isArtworkZoomed,
+    isPresentationMode: session.isPresentationMode,
+    tableIcebreaker: session.tableIcebreaker,
+    cardIcebreaker: session.cardIcebreaker,
     dealBatch: session.dealBatch,
     revealBatch: session.revealBatch,
     detailNavDirection: session.detailNavDirection,
@@ -933,6 +1166,12 @@ export function useReadingSession(
     closeDetail,
     openArtworkZoom,
     closeArtworkZoom,
+    pickTableIcebreaker,
+    dismissTableIcebreaker,
+    openIcebreakerCard,
+    pickCardIcebreaker,
+    togglePresentationMode,
+    exitPresentationMode,
     reset,
     changeLocale,
     copyGuide,

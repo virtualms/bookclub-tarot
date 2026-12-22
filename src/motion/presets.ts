@@ -207,3 +207,33 @@ export function getLightboxArtworkVariants(direction: -1 | 0 | 1): Variants {
     },
   };
 }
+
+/** GPU-composited entrance/exit variants for the table/presentation Icebreaker Spotlight. */
+export const ICEBREAKER_SPOTLIGHT_VARIANTS: Variants = {
+  initial: { opacity: 0, y: -8 },
+  animate: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: MOTION_TIMING.dialogSec, ease: LUXURY_EASE },
+  },
+  exit: {
+    opacity: 0,
+    y: -6,
+    transition: { duration: MOTION_TIMING.fastSec, ease: LUXURY_EASE },
+  },
+};
+
+/** GPU-composited entrance/exit variants for the floating Presentation Mode control bar. */
+export const PRESENTATION_BAR_VARIANTS: Variants = {
+  initial: { opacity: 0, y: -8 },
+  animate: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: MOTION_TIMING.dialogSec, ease: LUXURY_EASE },
+  },
+  exit: {
+    opacity: 0,
+    y: -6,
+    transition: { duration: MOTION_TIMING.fastSec, ease: LUXURY_EASE },
+  },
+};

@@ -1,9 +1,11 @@
-import { MotionConfig } from 'motion/react';
+import { AnimatePresence, MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useRef } from 'react';
 import { CardArtworkLightbox } from './components/CardArtworkLightbox';
 import { CardDetailDialog } from './components/CardDetailDialog';
 import { CopyFallbackDialog } from './components/CopyFallbackDialog';
 import { DeckAltar } from './components/DeckAltar';
+import { IcebreakerSpotlight } from './components/IcebreakerSpotlight';
+import { PresentationBar } from './components/PresentationBar';
 import { SpreadGrid } from './components/SpreadGrid';
 import { TarotHeader } from './components/TarotHeader';
 import { getUiCopy } from './data/i18n';
@@ -38,6 +40,9 @@ export function BookclubTarotApp({
   const {
     state,
     isArtworkZoomed,
+    isPresentationMode,
+    tableIcebreaker,
+    cardIcebreaker,
     dealBatch,
     revealBatch,
     detailNavDirection,
@@ -61,6 +66,12 @@ export function BookclubTarotApp({
     closeDetail,
     openArtworkZoom,
     closeArtworkZoom,
+    pickTableIcebreaker,
+    dismissTableIcebreaker,
+    openIcebreakerCard,
+    pickCardIcebreaker,
+    togglePresentationMode,
+    exitPresentationMode,
     reset,
     changeLocale,
     copyGuide,
@@ -73,8 +84,12 @@ export function BookclubTarotApp({
   const cardButtonsRef = useRef<Map<number, HTMLButtonElement | null>>(new Map());
   const copyButtonRef = useRef<HTMLButtonElement | null>(null);
   const shareButtonRef = useRef<HTMLButtonElement | null>(null);
+  const icebreakerButtonRef = useRef<HTMLButtonElement | null>(null);
+  const presentationIcebreakerButtonRef = useRef<HTMLButtonElement | null>(null);
+  const presentationButtonRef = useRef<HTMLButtonElement | null>(null);
   const artworkTriggerRef = useRef<HTMLButtonElement | null>(null);
   const lastTriggerCardIndexRef = useRef<number | null>(null);
+  const wasPresentationModeRef = useRef(false);
 
   const registerCardButtonRef = useCallback(
     (index: number, element: HTMLButtonElement | null) => {
@@ -135,6 +150,72 @@ export function BookclubTarotApp({
   const isShareFallbackOpen = shareStatus === 'fallback';
   const isGuideFallbackOpen = state.copyStatus === 'fallback';
   const isAnyFallbackOpen = isShareFallbackOpen || isGuideFallbackOpen;
+  const activeSlot =
+    state.activeCardIndex !== null ? state.drawn[state.activeCardIndex] : undefined;
+  const isDetailOpen = activeSlot !== undefined && activeSlot.revealed;
+
+  // Restore focus to the Presentation Mode toggle when exiting Presentation Mode.
+  useEffect(() => {
+    if (wasPresentationModeRef.current && !isPresentationMode) {
+      presentationButtonRef.current?.focus();
+    }
+    wasPresentationModeRef.current = isPresentationMode;
+  }, [isPresentationMode]);
+
+  // Layered Escape dismissal: only exit Presentation Mode when no modal or lightbox is open.
+  useEffect(() => {
+    if (
+      !isPresentationMode ||
+      isDetailOpen ||
+      isArtworkZoomed ||
+      isAnyFallbackOpen ||
+      typeof window === 'undefined'
+    ) {
+      return;
+    }
+
+    const handleWindowKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented || event.key !== 'Escape') {
+        return;
+      }
+      if (document.querySelector('dialog[open]') !== null) {
+        return;
+      }
+      event.preventDefault();
+      exitPresentationMode();
+    };
+
+    window.addEventListener('keydown', handleWindowKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleWindowKeyDown);
+    };
+  }, [
+    exitPresentationMode,
+    isAnyFallbackOpen,
+    isArtworkZoomed,
+    isDetailOpen,
+    isPresentationMode,
+  ]);
+
+  const handleOpenIcebreakerCard = useCallback(() => {
+    if (!tableIcebreaker) return;
+    const idx = state.drawn.findIndex(
+      (slot) => slot.cardId === tableIcebreaker.cardId && slot.revealed,
+    );
+    if (idx !== -1) {
+      lastTriggerCardIndexRef.current = idx;
+    }
+    openIcebreakerCard();
+  }, [openIcebreakerCard, state.drawn, tableIcebreaker]);
+
+  const handleDismissTableIcebreaker = useCallback(() => {
+    dismissTableIcebreaker();
+    if (isPresentationMode) {
+      presentationIcebreakerButtonRef.current?.focus();
+    } else {
+      icebreakerButtonRef.current?.focus();
+    }
+  }, [dismissTableIcebreaker, isPresentationMode]);
 
   const handleCloseFallback = useCallback(() => {
     if (isShareFallbackOpen) {
@@ -158,36 +239,80 @@ export function BookclubTarotApp({
 
   const copy = getUiCopy(state.locale);
   const revealedCount = state.drawn.filter((slot) => slot.revealed).length;
+  const tableIcebreakerSlot = tableIcebreaker
+    ? (state.drawn.find(
+        (slot) => slot.cardId === tableIcebreaker.cardId && slot.revealed,
+      ) ?? null)
+    : null;
+  const highlightedCardPromptIndex =
+    activeSlot && cardIcebreaker && cardIcebreaker.cardId === activeSlot.cardId
+      ? cardIcebreaker.promptIndex
+      : null;
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="tarot-shell">
-        <TarotHeader locale={state.locale} onChangeLocale={changeLocale} />
+      <div
+        className={`tarot-shell ${isPresentationMode ? 'tarot-shell--presentation' : ''}`}
+        data-presentation-mode={isPresentationMode ? 'true' : undefined}
+      >
+        <AnimatePresence>
+          {isPresentationMode ? (
+            <PresentationBar
+              key="presentation-bar"
+              locale={state.locale}
+              revealedCount={revealedCount}
+              onPickIcebreaker={pickTableIcebreaker}
+              onExitPresentation={exitPresentationMode}
+              icebreakerButtonRef={presentationIcebreakerButtonRef}
+            />
+          ) : null}
+        </AnimatePresence>
+
+        {!isPresentationMode ? (
+          <TarotHeader locale={state.locale} onChangeLocale={changeLocale} />
+        ) : null}
 
         <main className="tarot-main">
-          <DeckAltar
+          {!isPresentationMode ? (
+            <DeckAltar
+              locale={state.locale}
+              drawnCount={state.drawn.length}
+              revealedCount={revealedCount}
+              dealFaceDown={state.dealFaceDown}
+              isPresentationMode={isPresentationMode}
+              shuffleVersion={shuffleVersion}
+              copyStatus={state.copyStatus}
+              shareStatus={shareStatus}
+              shareNotice={shareNotice}
+              onDrawOne={drawOne}
+              onQuickDeal={quickDeal}
+              onToggleDealFaceDown={toggleDealFaceDown}
+              onRevealAll={revealAll}
+              onPickTableIcebreaker={pickTableIcebreaker}
+              onTogglePresentationMode={togglePresentationMode}
+              onCopyGuide={() => {
+                void copyGuide();
+              }}
+              onShareSpread={() => {
+                void shareSpread();
+              }}
+              onReset={handleReset}
+              onDismissShareNotice={dismissShareNotice}
+              copyButtonRef={copyButtonRef}
+              shareButtonRef={shareButtonRef}
+              icebreakerButtonRef={icebreakerButtonRef}
+              presentationButtonRef={presentationButtonRef}
+            />
+          ) : null}
+
+          <IcebreakerSpotlight
             locale={state.locale}
-            drawnCount={state.drawn.length}
-            revealedCount={revealedCount}
-            dealFaceDown={state.dealFaceDown}
-            shuffleVersion={shuffleVersion}
-            copyStatus={state.copyStatus}
-            shareStatus={shareStatus}
-            shareNotice={shareNotice}
-            onDrawOne={drawOne}
-            onQuickDeal={quickDeal}
-            onToggleDealFaceDown={toggleDealFaceDown}
-            onRevealAll={revealAll}
-            onCopyGuide={() => {
-              void copyGuide();
-            }}
-            onShareSpread={() => {
-              void shareSpread();
-            }}
-            onReset={handleReset}
-            onDismissShareNotice={dismissShareNotice}
-            copyButtonRef={copyButtonRef}
-            shareButtonRef={shareButtonRef}
+            selection={tableIcebreaker}
+            slot={tableIcebreakerSlot}
+            presentationMode={isPresentationMode}
+            onPickAnother={pickTableIcebreaker}
+            onOpenCard={handleOpenIcebreakerCard}
+            onDismiss={handleDismissTableIcebreaker}
           />
 
           <SpreadGrid
@@ -195,6 +320,8 @@ export function BookclubTarotApp({
             drawn={state.drawn}
             dealBatch={dealBatch}
             revealBatch={revealBatch}
+            presentationMode={isPresentationMode}
+            highlightedCardId={tableIcebreakerSlot?.cardId ?? null}
             onDrawOne={drawOne}
             onOpenCard={handleOpenCard}
             onRevealCard={revealOne}
@@ -206,9 +333,11 @@ export function BookclubTarotApp({
           />
         </main>
 
-        <footer className="tarot-footer">
-          <p>{copy.footerNote}</p>
-        </footer>
+        {!isPresentationMode ? (
+          <footer className="tarot-footer">
+            <p>{copy.footerNote}</p>
+          </footer>
+        ) : null}
       </div>
 
       <div className="sr-only" aria-live="polite" aria-atomic="true">
@@ -218,11 +347,13 @@ export function BookclubTarotApp({
       <CardDetailDialog
         state={state}
         navDirection={detailNavDirection}
+        highlightedPromptIndex={highlightedCardPromptIndex}
         onClose={handleCloseDetail}
         onStep={handleStepDetail}
         onRedrawCard={redrawOne}
         onToggleModifier={setModifier}
         onRandomModifier={randomizeModifier}
+        onPickCardIcebreaker={pickCardIcebreaker}
         onZoomArtwork={openArtworkZoom}
         artworkTriggerRef={artworkTriggerRef}
       />

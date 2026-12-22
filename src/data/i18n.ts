@@ -40,6 +40,21 @@ export interface UiDictionary {
   readonly shareFallbackHint: string;
   readonly shareInvalidNotice: string;
   readonly dismissNoticeAria: string;
+  readonly tableIcebreakerCta: string;
+  readonly tableIcebreakerAria: string;
+  readonly icebreakerRegionLabel: string;
+  readonly icebreakerEyebrow: string;
+  readonly icebreakerAnotherCta: string;
+  readonly icebreakerOpenCardCta: string;
+  readonly icebreakerDismissCta: string;
+  readonly cardIcebreakerCta: string;
+  readonly cardIcebreakerAria: (title: string) => string;
+  readonly cardIcebreakerBadge: string;
+  readonly presentationModeCta: string;
+  readonly presentationModeAria: string;
+  readonly presentationBarLabel: string;
+  readonly presentationExitCta: string;
+  readonly presentationExitAria: string;
   readonly modifierPlaceholder: string;
   readonly modifierSelectAria: (position: number, cardTitle: string) => string;
   readonly modifierRandomCta: string;
@@ -88,6 +103,8 @@ export interface UiDictionary {
     fromPosition: number,
     toPosition: number,
   ) => string;
+  readonly announceIcebreaker: (title: string, prompt: string) => string;
+  readonly announcePresentationMode: (active: boolean) => string;
 }
 
 export const UI_COPY: LocalizedCopy<UiDictionary> = {
@@ -142,6 +159,22 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     shareInvalidNotice:
       'Il link condiviso era incompleto o non valido: è stata ripristinata una stesa valida.',
     dismissNoticeAria: 'Chiudi avviso',
+    tableIcebreakerCta: 'Spunto casuale',
+    tableIcebreakerAria: 'Estrai uno spunto casuale tra le carte scoperte sul tavolo',
+    icebreakerRegionLabel: 'Spunto rompighiaccio in evidenza',
+    icebreakerEyebrow: 'Rompighiaccio',
+    icebreakerAnotherCta: 'Un altro spunto',
+    icebreakerOpenCardCta: 'Apri carta',
+    icebreakerDismissCta: 'Chiudi',
+    cardIcebreakerCta: 'Spunto casuale',
+    cardIcebreakerAria: (title) =>
+      `Evidenzia uno spunto di discussione casuale per ${title}`,
+    cardIcebreakerBadge: 'Spunto scelto',
+    presentationModeCta: 'Modalità Presentazione',
+    presentationModeAria: 'Attiva la modalità presentazione a tavolo pulito',
+    presentationBarLabel: 'Controlli modalità presentazione',
+    presentationExitCta: 'Esci',
+    presentationExitAria: 'Esci dalla modalità presentazione e mostra tutti i controlli',
     modifierPlaceholder: '+ Modificatore',
     modifierSelectAria: (position, cardTitle) =>
       `Scegli modificatore narrativo per Carta ${position} (${cardTitle})`,
@@ -206,6 +239,11 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
       title
         ? `${title} spostata dallo slot ${fromPosition} allo slot ${toPosition}.`
         : `Carta coperta spostata dallo slot ${fromPosition} allo slot ${toPosition}.`,
+    announceIcebreaker: (title, prompt) => `Spunto casuale da ${title}: ${prompt}`,
+    announcePresentationMode: (active) =>
+      active
+        ? 'Modalità presentazione attivata. Premi Esc o il pulsante Esci per tornare al tavolo completo.'
+        : 'Modalità presentazione disattivata. Tutti i controlli del tavolo sono di nuovo visibili.',
   },
   en: {
     appTitle: 'Bookclub Tarot',
@@ -253,6 +291,22 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     shareInvalidNotice:
       'The shared link was incomplete or invalid; a valid reading has been restored.',
     dismissNoticeAria: 'Dismiss notice',
+    tableIcebreakerCta: 'Random Icebreaker',
+    tableIcebreakerAria:
+      'Pick a random discussion prompt from revealed cards on the table',
+    icebreakerRegionLabel: 'Highlighted icebreaker prompt',
+    icebreakerEyebrow: 'Icebreaker',
+    icebreakerAnotherCta: 'Pick another',
+    icebreakerOpenCardCta: 'Open card',
+    icebreakerDismissCta: 'Dismiss',
+    cardIcebreakerCta: 'Random prompt',
+    cardIcebreakerAria: (title) => `Highlight a random discussion prompt for ${title}`,
+    cardIcebreakerBadge: 'Highlighted prompt',
+    presentationModeCta: 'Presentation Mode',
+    presentationModeAria: 'Enter clean-table presentation mode',
+    presentationBarLabel: 'Presentation mode controls',
+    presentationExitCta: 'Exit',
+    presentationExitAria: 'Exit presentation mode and restore table controls',
     modifierPlaceholder: '+ Modifier',
     modifierSelectAria: (position, cardTitle) =>
       `Choose narrative modifier for Card ${position} (${cardTitle})`,
@@ -312,6 +366,11 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
       title
         ? `Moved ${title} from slot ${fromPosition} to slot ${toPosition}.`
         : `Moved concealed card from slot ${fromPosition} to slot ${toPosition}.`,
+    announceIcebreaker: (title, prompt) => `Random icebreaker from ${title}: ${prompt}`,
+    announcePresentationMode: (active) =>
+      active
+        ? 'Presentation mode enabled. Press Escape or activate Exit to restore table controls.'
+        : 'Presentation mode disabled. Full reading table controls restored.',
   },
 };
 

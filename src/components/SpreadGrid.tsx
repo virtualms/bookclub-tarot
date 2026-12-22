@@ -11,6 +11,8 @@ export interface SpreadGridProps {
   readonly drawn: readonly DrawnSlot[];
   readonly dealBatch: ReadonlyMap<CardId, number>;
   readonly revealBatch: ReadonlyMap<CardId, number>;
+  readonly presentationMode?: boolean;
+  readonly highlightedCardId?: CardId | null;
   readonly onDrawOne: () => void;
   readonly onOpenCard: (index: number) => void;
   readonly onRevealCard: (index: number) => void;
@@ -29,6 +31,8 @@ export function SpreadGrid({
   drawn,
   dealBatch,
   revealBatch,
+  presentationMode = false,
+  highlightedCardId = null,
   onDrawOne,
   onOpenCard,
   onRevealCard,
@@ -150,13 +154,22 @@ export function SpreadGrid({
     setDropTargetIndex(null);
   }, []);
 
+  const visibleSlots = presentationMode ? SLOTS.slice(0, drawn.length) : SLOTS;
+
   return (
     <section className="spread-section" aria-label={copy.spreadRegionLabel}>
-      <ol className="spread-grid">
-        {SLOTS.map((position, index) => {
+      <ol
+        className={`spread-grid ${presentationMode ? 'spread-grid--presentation' : ''}`}
+        data-card-count={presentationMode ? drawn.length : undefined}
+      >
+        {visibleSlots.map((position, index) => {
           const slot = drawn[index];
           const dealStaggerOrder = slot ? dealBatch.get(slot.cardId) : undefined;
           const revealStaggerOrder = slot ? revealBatch.get(slot.cardId) : undefined;
+          const isIcebreakerSource =
+            slot !== undefined &&
+            highlightedCardId !== null &&
+            slot.cardId === highlightedCardId;
           return (
             <SpreadSlot
               key={position}
@@ -167,6 +180,8 @@ export function SpreadGrid({
               locale={locale}
               dealStaggerOrder={dealStaggerOrder}
               revealStaggerOrder={revealStaggerOrder}
+              presentationMode={presentationMode}
+              isIcebreakerSource={isIcebreakerSource}
               isDragging={draggedIndex === index}
               isDropTarget={dropTargetIndex === index}
               onDrawOne={onDrawOne}
