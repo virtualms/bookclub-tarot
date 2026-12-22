@@ -22,6 +22,15 @@ function createMemoryStorage() {
   };
 }
 
+function drawCards(container: HTMLElement, count: number) {
+  const deckBtn = container.querySelector<HTMLButtonElement>(
+    '.deck-stack-btn[data-action="draw-one"]',
+  )!;
+  for (let i = 0; i < count; i += 1) {
+    fireEvent.click(deckBtn);
+  }
+}
+
 afterEach(() => {
   cleanup();
 });
@@ -32,9 +41,7 @@ describe('Integration — Full-Artwork Card Zoom Lightbox (003-card-image-zoom)'
       <BookclubTarotApp storage={createMemoryStorage()} rng={deterministicRng()} />,
     );
 
-    fireEvent.click(
-      container.querySelector('[data-action="quick-deal"][data-count="2"]')!,
-    );
+    drawCards(container, 2);
     const firstCardBtn = container.querySelector<HTMLButtonElement>(
       '[data-action="open-card"][data-card-index="0"]',
     )!;
@@ -122,9 +129,7 @@ describe('Integration — Full-Artwork Card Zoom Lightbox (003-card-image-zoom)'
       <BookclubTarotApp storage={createMemoryStorage()} rng={deterministicRng()} />,
     );
 
-    fireEvent.click(
-      container.querySelector('[data-action="quick-deal"][data-count="2"]')!,
-    );
+    drawCards(container, 2);
     fireEvent.click(
       container.querySelector('[data-action="open-card"][data-card-index="0"]')!,
     );
@@ -149,9 +154,7 @@ describe('Integration — Full-Artwork Card Zoom Lightbox (003-card-image-zoom)'
     // Close detail, reset reading, re-deal and confirm fresh detail opens unzoomed
     fireEvent.click(detailDialog.querySelector('[data-action="close-dialog"]')!);
     fireEvent.click(container.querySelector('[data-action="reset-reading"]')!);
-    fireEvent.click(
-      container.querySelector('[data-action="quick-deal"][data-count="1"]')!,
-    );
+    drawCards(container, 1);
     fireEvent.click(
       container.querySelector('[data-action="open-card"][data-card-index="0"]')!,
     );
@@ -165,9 +168,7 @@ describe('Integration — Full-Artwork Card Zoom Lightbox (003-card-image-zoom)'
     );
 
     // Single-card spread omits Prev/Next navigation buttons inside lightbox
-    fireEvent.click(
-      container.querySelector('[data-action="quick-deal"][data-count="1"]')!,
-    );
+    drawCards(container, 1);
     fireEvent.click(
       container.querySelector('[data-action="open-card"][data-card-index="0"]')!,
     );
@@ -188,9 +189,7 @@ describe('Integration — Full-Artwork Card Zoom Lightbox (003-card-image-zoom)'
       container.querySelector('[data-action="settings-set-locale"][data-locale="en"]')!,
     );
     fireEvent.click(container.querySelector('[data-mode="reading"]')!);
-    fireEvent.click(
-      container.querySelector('[data-action="quick-deal"][data-count="3"]')!,
-    );
+    drawCards(container, 3);
 
     const cardButtons = container.querySelectorAll<HTMLButtonElement>(
       '[data-action="open-card"]',
@@ -277,9 +276,7 @@ describe('Integration — Full-Artwork Card Zoom Lightbox (003-card-image-zoom)'
         <BookclubTarotApp storage={createMemoryStorage()} rng={deterministicRng()} />,
       );
 
-      fireEvent.click(
-        container.querySelector('[data-action="quick-deal"][data-count="2"]')!,
-      );
+      drawCards(container, 2);
       const card0Btn = container.querySelector<HTMLButtonElement>(
         '[data-action="open-card"][data-card-index="0"]',
       )!;

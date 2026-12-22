@@ -161,15 +161,13 @@ describe('Integration — Non-Flicker Motion Stability & Modular Customization (
     expect(openVariants.initial).toEqual({ opacity: 1, x: 0 });
   });
 
-  it('supports interruptible mid-quick-deal card inspection and resets broken-image fallback when stepping cards in detail dialog', () => {
+  it('supports interruptible mid-draw-all card inspection and resets broken-image fallback when stepping cards in detail dialog', () => {
     const { container } = render(
       <BookclubTarotApp storage={createMemoryStorage()} rng={deterministicRng()} />,
     );
 
-    // Quick-deal 5 cards and immediately click card 0 without waiting for stagger animations
-    fireEvent.click(
-      container.querySelector('[data-action="quick-deal"][data-count="5"]')!,
-    );
+    // Trigger draw-all (5 cards) and immediately click card 0 without waiting for stagger animations
+    fireEvent.click(container.querySelector('[data-action="draw-all"]')!);
     const card0Btn = container.querySelector<HTMLButtonElement>(
       '[data-action="open-card"][data-card-index="0"]',
     )!;
@@ -222,9 +220,12 @@ describe('Integration — Non-Flicker Motion Stability & Modular Customization (
         <BookclubTarotApp storage={createMemoryStorage()} rng={deterministicRng()} />,
       );
 
-      fireEvent.click(
-        container.querySelector('[data-action="quick-deal"][data-count="3"]')!,
-      );
+      const deckBtn = container.querySelector<HTMLButtonElement>(
+        '.deck-stack-btn[data-action="draw-one"]',
+      )!;
+      fireEvent.click(deckBtn);
+      fireEvent.click(deckBtn);
+      fireEvent.click(deckBtn);
       expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(3);
 
       fireEvent.click(

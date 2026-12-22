@@ -14,7 +14,7 @@ import {
   MAX_SPREAD_CARDS,
   closeCardDetail,
   createInitialReadingState,
-  dealQuickSpread,
+  drawAllRemainingCards,
   drawNextCard,
   openCardDetail,
   randomizeCardModifier,
@@ -37,7 +37,6 @@ import type {
   Locale,
   ModifierId,
   ReadingState,
-  SlotNumber,
 } from '../domain/types';
 import { loadReadingSession, saveReadingSession } from '../storage/session-storage';
 import { copyTextToClipboard } from '../utils/clipboard';
@@ -79,7 +78,7 @@ export interface UseReadingSessionResult {
   readonly fallbackShareText: string;
   readonly announcement: LiveAnnouncement;
   readonly drawOne: () => void;
-  readonly quickDeal: (count: SlotNumber) => void;
+  readonly drawAll: () => void;
   readonly toggleDealFaceDown: () => void;
   readonly toggleReduceMotion: () => void;
   readonly revealOne: (index: number) => void;
@@ -132,11 +131,7 @@ interface SessionReducerState {
 
 type SessionAction =
   | { readonly type: 'DRAW_ONE'; readonly rng?: RandomGenerator }
-  | {
-      readonly type: 'QUICK_DEAL';
-      readonly count: SlotNumber;
-      readonly rng?: RandomGenerator;
-    }
+  | { readonly type: 'DRAW_ALL'; readonly rng?: RandomGenerator }
   | { readonly type: 'TOGGLE_DEAL_FACE_DOWN' }
   | { readonly type: 'TOGGLE_REDUCE_MOTION' }
   | { readonly type: 'REVEAL_CARD'; readonly index: number }
@@ -340,14 +335,16 @@ function sessionReducer(
       };
     }
 
-    case 'QUICK_DEAL': {
-      const nextReading = dealQuickSpread(reading, action.count, action.rng);
+    case 'DRAW_ALL': {
+      const previousCount = reading.drawn.length;
+      const nextReading = drawAllRemainingCards(reading, action.rng);
       if (nextReading === reading) {
         return current;
       }
 
+      const newlyAdded = nextReading.drawn.slice(previousCount);
       const nextDealBatch = new Map<CardId, number>();
-      nextReading.drawn.forEach((slot, idx) => {
+      newlyAdded.forEach((slot, idx) => {
         nextDealBatch.set(slot.cardId, idx);
       });
 
@@ -361,7 +358,12 @@ function sessionReducer(
         mutationVersion: current.mutationVersion + 1,
         announcement: nextAnnouncement(
           current.announcement,
-          copy.announceDealt(nextReading.drawn.length, MAX_SPREAD_CARDS),
+          copy.announceDrewAll(
+            newlyAdded.length,
+            nextReading.drawn.length,
+            MAX_SPREAD_CARDS,
+            reading.dealFaceDown,
+          ),
         ),
       };
     }
@@ -1040,12 +1042,9 @@ export function useReadingSession(
     dispatch({ type: 'DRAW_ONE', rng });
   }, [rng]);
 
-  const quickDeal = useCallback(
-    (count: SlotNumber) => {
-      dispatch({ type: 'QUICK_DEAL', count, rng });
-    },
-    [rng],
-  );
+  const drawAll = useCallback(() => {
+    dispatch({ type: 'DRAW_ALL', rng });
+  }, [rng]);
 
   const toggleDealFaceDown = useCallback(() => {
     dispatch({ type: 'TOGGLE_DEAL_FACE_DOWN' });
@@ -1233,7 +1232,7 @@ export function useReadingSession(
     fallbackShareText,
     announcement: session.announcement,
     drawOne,
-    quickDeal,
+    drawAll,
     toggleDealFaceDown,
     toggleReduceMotion,
     revealOne,

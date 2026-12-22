@@ -147,7 +147,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: var(--space-3);
 }
 
@@ -409,41 +409,6 @@
 
 .btn--icon:hover:not(:disabled) .btn__icon-svg--refresh {
   transform: rotate(35deg);
-}
-
-/* Quick-Deal Presets */
-.quick-deal-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.quick-deal-label {
-  font-size: 0.88rem;
-  color: var(--text-muted);
-  margin-right: var(--space-1);
-}
-
-.quick-deal-btn {
-  appearance: none;
-  min-height: 36px;
-  padding: 0.35rem 0.85rem;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--gold-hairline);
-  background: rgb(18 26 50 / 0.72);
-  color: var(--text-ivory);
-  font-size: 0.84rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background-color var(--duration-fast) var(--ease-luxury),
-    border-color var(--duration-fast) var(--ease-luxury);
-}
-
-.quick-deal-btn:hover:not(:disabled) {
-  background: var(--surface-pill-hover);
-  border-color: var(--gold-bright);
 }
 
 /* Copy & Share Confirmation / Recovery Banners */
@@ -1434,13 +1399,9 @@
     min-height: 44px;
   }
 
-  .action-bar,
-  .quick-deal-bar {
-    justify-content: flex-start;
-  }
-
   .action-bar {
     width: 100%;
+    justify-content: flex-start;
     gap: 0.5rem;
   }
 
@@ -1469,11 +1430,6 @@
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-  }
-
-  .quick-deal-btn {
-    min-height: 44px;
-    padding: 0.45rem 0.85rem;
   }
 
   .status-banner {
@@ -1665,8 +1621,7 @@
     width: min(100%, 268px);
   }
 
-  .action-bar,
-  .quick-deal-bar {
+  .action-bar {
     justify-content: center;
   }
 

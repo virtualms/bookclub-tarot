@@ -41,11 +41,10 @@ describe('Integration — Icebreaker Prompt Picker & Presentation Mode (US1–US
     expect(tableIcebreakerBtn.disabled).toBe(true);
     expect(presentationBtn.disabled).toBe(true);
 
-    // Enable face-down dealing and deal 2 concealed cards
+    // Enable face-down dealing and draw 2 concealed cards
     fireEvent.click(container.querySelector('[data-action="toggle-face-down"]')!);
-    fireEvent.click(
-      container.querySelector('[data-action="quick-deal"][data-count="2"]')!,
-    );
+    fireEvent.click(container.querySelector('.deck-stack-btn[data-action="draw-one"]')!);
+    fireEvent.click(container.querySelector('.deck-stack-btn[data-action="draw-one"]')!);
 
     // Presentation mode is now enabled (cards exist), but table icebreaker remains disabled (zero revealed cards)
     expect(presentationBtn.disabled).toBe(false);
@@ -355,10 +354,9 @@ describe('Integration — Icebreaker Prompt Picker & Presentation Mode (US1–US
       expect(container.querySelector('[data-testid="icebreaker-spotlight"]')).toBeNull();
     });
 
-    // Deal 2 cards, enter Presentation Mode, verify icon-only X exit button -> restores focus to toggle-presentation
-    fireEvent.click(
-      container.querySelector('[data-action="quick-deal"][data-count="2"]')!,
-    );
+    // Draw 2 cards, enter Presentation Mode, verify icon-only X exit button -> restores focus to toggle-presentation
+    fireEvent.click(container.querySelector('.deck-stack-btn[data-action="draw-one"]')!);
+    fireEvent.click(container.querySelector('.deck-stack-btn[data-action="draw-one"]')!);
     fireEvent.click(container.querySelector('[data-action="toggle-presentation"]')!);
     expect(container.querySelector('[data-presentation-mode="true"]')).not.toBeNull();
 

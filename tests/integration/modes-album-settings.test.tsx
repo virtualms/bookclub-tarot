@@ -56,9 +56,12 @@ describe('Integration — Alchemical Top Bar, Album Mode & Settings Mode (008)',
     expect(new Set(svgSignatures).size).toBe(3);
 
     // Draw 3 cards and attach a modifier on card 0
-    fireEvent.click(
-      container.querySelector('[data-action="quick-deal"][data-count="3"]')!,
-    );
+    const deckBtn = container.querySelector<HTMLButtonElement>(
+      '.deck-stack-btn[data-action="draw-one"]',
+    )!;
+    fireEvent.click(deckBtn);
+    fireEvent.click(deckBtn);
+    fireEvent.click(deckBtn);
     fireEvent.change(
       container.querySelector('[data-action="select-modifier"][data-card-index="0"]')!,
       { target: { value: 'character' } },
@@ -199,9 +202,11 @@ describe('Integration — Alchemical Top Bar, Album Mode & Settings Mode (008)',
     );
 
     // Draw 2 cards first so Settings reset button is enabled
-    fireEvent.click(
-      container.querySelector('[data-action="quick-deal"][data-count="2"]')!,
-    );
+    const deckBtn = container.querySelector<HTMLButtonElement>(
+      '.deck-stack-btn[data-action="draw-one"]',
+    )!;
+    fireEvent.click(deckBtn);
+    fireEvent.click(deckBtn);
 
     fireEvent.click(container.querySelector('[data-mode="settings"]')!);
     expect(

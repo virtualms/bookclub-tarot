@@ -50,9 +50,7 @@ describe('Integration — Automated Accessibility (axe-core, FR-007, SC-002)', (
 
   it('passes axe-core checks with a full 5-card spread and open card detail dialog', async () => {
     const { container } = render(<BookclubTarotApp storage={createMemoryStorage()} />);
-    fireEvent.click(
-      container.querySelector('[data-action="quick-deal"][data-count="5"]')!,
-    );
+    fireEvent.click(container.querySelector('[data-action="draw-all"]')!);
     await expectNoA11yViolations(container);
 
     fireEvent.click(
@@ -73,9 +71,8 @@ describe('Integration — Automated Accessibility (axe-core, FR-007, SC-002)', (
       />,
     );
 
-    fireEvent.click(
-      container.querySelector('[data-action="quick-deal"][data-count="2"]')!,
-    );
+    fireEvent.click(container.querySelector('.deck-stack-btn[data-action="draw-one"]')!);
+    fireEvent.click(container.querySelector('.deck-stack-btn[data-action="draw-one"]')!);
     fireEvent.click(container.querySelector('[data-action="copy-guide"]')!);
 
     await waitFor(() => {

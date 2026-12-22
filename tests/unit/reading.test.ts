@@ -3,7 +3,7 @@ import {
   MAX_SPREAD_CARDS,
   closeCardDetail,
   createInitialReadingState,
-  dealQuickSpread,
+  drawAllRemainingCards,
   drawNextCard,
   openCardDetail,
   randomizeCardModifier,
@@ -90,7 +90,7 @@ describe('Reading State Engine — US1 Core Draw Mechanics', () => {
 describe('Reading State Engine — US2 Card Detail Inspection & Navigation', () => {
   it('opens a drawn card, steps circularly Prev/Next, and closes cleanly', () => {
     let state = createInitialReadingState(undefined, deterministicRng());
-    state = dealQuickSpread(state, 3);
+    state = drawNextCard(drawNextCard(drawNextCard(state)));
 
     expect(openCardDetail(state, -1)).toBe(state);
     expect(openCardDetail(state, 3)).toBe(state);
@@ -123,26 +123,48 @@ describe('Reading State Engine — US2 Card Detail Inspection & Navigation', () 
   });
 });
 
-describe('Reading State Engine — US3 Quick Spread, Reset & Copy Status', () => {
-  it('deals 1 to 5 unique cards from an empty table and refuses quick-deal once non-empty', () => {
-    const empty = createInitialReadingState(undefined, deterministicRng());
-    const three = dealQuickSpread(empty, 3);
+describe('Reading State Engine — US3 Draw All Remaining, Reset & Copy Status', () => {
+  it('draws all remaining unique cards up to 5 from empty or partial spreads, preserves existing slots/modifiers, respects mixed face-down, recycles pool, and is idempotent at 5', () => {
+    const rng = deterministicRng();
+    const empty = createInitialReadingState(undefined, rng);
 
-    expect(three.drawn).toHaveLength(3);
-    expect(three.remainingPool).toHaveLength(19);
-    expect(new Set(three.drawn.map((s) => s.cardId)).size).toBe(3);
+    // From 0 -> fills all 5 unique cards
+    const fullFromEmpty = drawAllRemainingCards(empty, rng);
+    expect(fullFromEmpty.drawn).toHaveLength(5);
+    expect(fullFromEmpty.remainingPool).toHaveLength(17);
+    expect(new Set(fullFromEmpty.drawn.map((s) => s.cardId)).size).toBe(5);
+    expect(fullFromEmpty.drawn.every((s) => s.revealed)).toBe(true);
 
-    // Quick-deal on non-empty table is a no-op
-    expect(dealQuickSpread(three, 5)).toBe(three);
+    // Idempotent when already at 5
+    expect(drawAllRemainingCards(fullFromEmpty, rng)).toBe(fullFromEmpty);
 
-    // Incremental draws still work up to 5
-    const five = drawNextCard(drawNextCard(three));
-    expect(five.drawn).toHaveLength(5);
+    // From 2 drawn cards (with modifier on slot 0) + toggled face-down -> keeps slots 0..1 face-up & draws 3..5 face-down
+    let partial = drawNextCard(drawNextCard(empty, rng), rng);
+    partial = setCardModifier(partial, 0, 'character');
+    const keptSlot0 = partial.drawn[0]!;
+    const keptSlot1 = partial.drawn[1]!;
+    partial = setDealFaceDown(partial, true);
+
+    const completed = drawAllRemainingCards(partial, rng);
+    expect(completed.drawn).toHaveLength(5);
+    expect(completed.drawn[0]).toEqual(keptSlot0);
+    expect(completed.drawn[1]).toEqual(keptSlot1);
+    expect(completed.drawn.slice(2).every((slot) => !slot.revealed)).toBe(true);
+    expect(new Set(completed.drawn.map((s) => s.cardId)).size).toBe(5);
+
+    // Exhausted remainingPool after many redraws still fills remaining slots cleanly by recycling discards
+    let lowPool = drawNextCard(drawNextCard(empty, rng), rng);
+    for (let i = 0; i < 20; i += 1) {
+      lowPool = redrawCard(lowPool, 0, rng);
+    }
+    const filledAfterRecycle = drawAllRemainingCards(lowPool, rng);
+    expect(filledAfterRecycle.drawn).toHaveLength(5);
+    expect(new Set(filledAfterRecycle.drawn.map((s) => s.cardId)).size).toBe(5);
   });
 
   it('resets spread, closes dialog, preserves locale, resets copyStatus, and reshuffles all 22 cards', () => {
     let state = createInitialReadingState({ locale: 'en' }, deterministicRng());
-    state = dealQuickSpread(state, 4);
+    state = drawAllRemainingCards(state);
     state = openCardDetail(state, 2);
     state = setCopyStatus(state, 'copied');
 
@@ -158,7 +180,7 @@ describe('Reading State Engine — US3 Quick Spread, Reset & Copy Status', () =>
 describe('Reading State Engine — US4 Locale Switching', () => {
   it('switches locale without altering drawn cards, remaining pool, or open dialog index', () => {
     let state = createInitialReadingState(undefined, deterministicRng());
-    state = dealQuickSpread(state, 3);
+    state = drawNextCard(drawNextCard(drawNextCard(state)));
     state = openCardDetail(state, 1);
 
     const switched = setLocale(state, 'en');
@@ -174,7 +196,7 @@ describe('Reading State Engine — Optional Per-Card Narrative Modifiers', () =>
   it('starts with null modifiers, allows setting/clearing, and randomizes to a different valid modifier', () => {
     const rng = deterministicRng();
     let state = createInitialReadingState(undefined, rng);
-    state = dealQuickSpread(state, 2);
+    state = drawNextCard(drawNextCard(state, rng), rng);
 
     expect(state.drawn[0]?.modifierId).toBeNull();
     expect(state.drawn[1]?.modifierId).toBeNull();
@@ -201,7 +223,7 @@ describe('Reading State Engine — Concealed Deal & Progressive Reveal (US3)', (
     expect(state.dealFaceDown).toBe(false);
 
     state = setDealFaceDown(state, true);
-    state = dealQuickSpread(state, 3, rng);
+    state = drawNextCard(drawNextCard(drawNextCard(state, rng), rng), rng);
     expect(state.drawn.every((slot) => !slot.revealed)).toBe(true);
 
     // Cannot open detail on face-down card
@@ -240,7 +262,7 @@ describe('Reading State Engine — Single-Card Redraw / Mulligan (US4)', () => {
   it('replaces a revealed card preserving modifier, rejects face-down cards, never immediately repeats, and recycles discarded cards across 25 redraws', () => {
     const rng = deterministicRng();
     let state = createInitialReadingState(undefined, rng);
-    state = dealQuickSpread(state, 5, rng);
+    state = drawAllRemainingCards(state, rng);
     state = setCardModifier(state, 2, 'tension');
 
     const beforeSlot2 = state.drawn[2]!.cardId;

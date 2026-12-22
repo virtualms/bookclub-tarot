@@ -15,6 +15,15 @@ function createMemoryStorage() {
   };
 }
 
+function drawCards(container: HTMLElement, count: number) {
+  const deckBtn = container.querySelector<HTMLButtonElement>(
+    '.deck-stack-btn[data-action="draw-one"]',
+  )!;
+  for (let i = 0; i < count; i += 1) {
+    fireEvent.click(deckBtn);
+  }
+}
+
 function switchLocaleViaSettings(container: HTMLElement, locale: 'it' | 'en') {
   fireEvent.click(container.querySelector('[data-mode="settings"]')!);
   fireEvent.click(
@@ -41,10 +50,12 @@ describe('Integration — Bilingual IT/EN Switching, Reload Persistence & Copy G
     expect(container.textContent).not.toContain('22 Arcani Maggiori per lettori curiosi');
     expect(container.textContent).not.toContain('Tocca per pescare');
 
-    // Deal 3 cards and open the first card
-    fireEvent.click(
-      container.querySelector('[data-action="quick-deal"][data-count="3"]')!,
+    // Draw 3 cards and open the first card
+    expect(container.querySelector('[data-action="quick-deal"]')).toBeNull();
+    expect(container.querySelector('[data-action="draw-all"]')?.textContent).toContain(
+      'Pesca Tutte',
     );
+    drawCards(container, 3);
 
     // Retained domain-specific labels remain visible in Italian
     expect(
@@ -98,6 +109,12 @@ describe('Integration — Bilingual IT/EN Switching, Reload Persistence & Copy G
     expect(
       dialog.querySelector('[data-action="redraw-detail-card"]')?.textContent,
     ).toContain('Redraw card');
+    expect(container.querySelector('[data-action="draw-all"]')?.textContent).toContain(
+      'Draw All',
+    );
+    expect(
+      container.querySelector('[data-action="draw-all"]')?.getAttribute('aria-label'),
+    ).toContain('2 remaining');
     expect(
       container.querySelector('[data-action="toggle-face-down"]')?.textContent,
     ).toContain('Deal face-down');
@@ -128,9 +145,7 @@ describe('Integration — Bilingual IT/EN Switching, Reload Persistence & Copy G
       <BookclubTarotApp storage={createMemoryStorage()} copyFn={copyFn} />,
     );
 
-    fireEvent.click(
-      container.querySelector('[data-action="quick-deal"][data-count="2"]')!,
-    );
+    drawCards(container, 2);
 
     // Presentation, Share Link, Copy Guide, and Refresh buttons are accessible icon-only triggers
     for (const selector of [
@@ -178,9 +193,7 @@ describe('Integration — Bilingual IT/EN Switching, Reload Persistence & Copy G
       <BookclubTarotApp storage={createMemoryStorage()} copyFn={copyFn} />,
     );
 
-    fireEvent.click(
-      container.querySelector('[data-action="quick-deal"][data-count="2"]')!,
-    );
+    drawCards(container, 2);
     fireEvent.click(container.querySelector('[data-action="copy-guide"]')!);
 
     await waitFor(() => {

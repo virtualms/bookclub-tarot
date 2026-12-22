@@ -22,6 +22,15 @@ function createMemoryStorage() {
   };
 }
 
+function drawCards(container: HTMLElement, count: number) {
+  const deckBtn = container.querySelector<HTMLButtonElement>(
+    '.deck-stack-btn[data-action="draw-one"]',
+  )!;
+  for (let i = 0; i < count; i += 1) {
+    fireEvent.click(deckBtn);
+  }
+}
+
 afterEach(() => {
   cleanup();
 });
@@ -88,14 +97,19 @@ describe('Integration — Drawing Flow & Card Detail Inspection (US1, US2, US3)'
       <BookclubTarotApp storage={createMemoryStorage()} rng={deterministicRng()} />,
     );
 
-    // Quick-deal 3 cards
-    const quickThree = container.querySelector<HTMLButtonElement>(
-      '[data-action="quick-deal"][data-count="3"]',
-    )!;
-    fireEvent.click(quickThree);
-
-    // Quick-deal presets disappear once cards are drawn
+    // Quick-spread preset buttons are completely replaced by a single "Pesca Tutte" button
     expect(container.querySelector('[data-action="quick-deal"]')).toBeNull();
+    expect(container.textContent).not.toContain('Stesa rapida');
+    const drawAllBtn = container.querySelector<HTMLButtonElement>(
+      '[data-action="draw-all"]',
+    )!;
+    expect(drawAllBtn).not.toBeNull();
+    expect(drawAllBtn.textContent).toContain('Pesca Tutte');
+    expect(drawAllBtn.disabled).toBe(false);
+
+    // Draw 3 cards from the tabletop deck
+    drawCards(container, 3);
+    expect(drawAllBtn.disabled).toBe(false);
 
     const cardButtons = container.querySelectorAll<HTMLButtonElement>(
       '[data-action="open-card"]',
@@ -162,15 +176,18 @@ describe('Integration — Drawing Flow & Card Detail Inspection (US1, US2, US3)'
     expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(4);
   });
 
-  it('resets the spread and reshuffles when clicking New Reading', () => {
+  it('fills all remaining slots via Pesca Tutte from both empty and partial spreads, disables at 5, and re-enables on New Reading', () => {
     const { container } = render(
       <BookclubTarotApp storage={createMemoryStorage()} rng={deterministicRng()} />,
     );
 
-    fireEvent.click(
-      container.querySelector('[data-action="quick-deal"][data-count="5"]')!,
-    );
+    const getDrawAllBtn = () =>
+      container.querySelector<HTMLButtonElement>('[data-action="draw-all"]')!;
+
+    // Draw all 5 from empty table
+    fireEvent.click(getDrawAllBtn());
     expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(5);
+    expect(getDrawAllBtn().disabled).toBe(true);
 
     // Reset button is an icon-only circular refresh trigger with accessible label
     const resetBtn = container.querySelector<HTMLButtonElement>(
@@ -180,17 +197,44 @@ describe('Integration — Drawing Flow & Card Detail Inspection (US1, US2, US3)'
     expect(resetBtn.textContent?.trim()).toBe('');
     expect(resetBtn.querySelector('svg')).not.toBeNull();
 
-    // Reset reading clears cards and restores quick-deal presets and enabled deck
+    // Reset reading clears cards and re-enables Pesca Tutte and tabletop deck
     fireEvent.click(resetBtn);
     expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(0);
     expect(container.querySelector('[data-testid="drawn-counter"]')).toBeNull();
     expect(container.querySelector('[data-testid="deck-cue"]')).toBeNull();
+    expect(container.querySelector('[data-action="quick-deal"]')).toBeNull();
+    expect(getDrawAllBtn().disabled).toBe(false);
     expect(
       container.querySelector<HTMLButtonElement>(
         '.deck-stack-btn[data-action="draw-one"]',
       )?.disabled,
     ).toBe(false);
-    expect(container.querySelectorAll('[data-action="quick-deal"]')).toHaveLength(5);
+
+    // Draw 2 cards manually, attach modifier to card 0, then click Pesca Tutte -> preserves cards 0..1 and fills slots 3..5
+    drawCards(container, 2);
+    fireEvent.change(
+      container.querySelector('[data-action="select-modifier"][data-card-index="0"]')!,
+      { target: { value: 'setting' } },
+    );
+    const firstTwoIds = Array.from(
+      container.querySelectorAll('[data-action="open-card"]'),
+    ).map((el) => el.getAttribute('data-card-id'));
+
+    fireEvent.click(getDrawAllBtn());
+    const allFiveIds = Array.from(
+      container.querySelectorAll('[data-action="open-card"]'),
+    ).map((el) => el.getAttribute('data-card-id'));
+    expect(allFiveIds).toHaveLength(5);
+    expect(allFiveIds.slice(0, 2)).toEqual(firstTwoIds);
+    expect(new Set(allFiveIds).size).toBe(5);
+    expect(
+      (
+        container.querySelector(
+          '[data-action="select-modifier"][data-card-index="0"]',
+        ) as HTMLSelectElement
+      ).value,
+    ).toBe('setting');
+    expect(getDrawAllBtn().disabled).toBe(true);
   });
 
   it('starts drawn cards with no modifier by default and lets users pick, randomize, or toggle off per-card modifiers', () => {
@@ -198,9 +242,7 @@ describe('Integration — Drawing Flow & Card Detail Inspection (US1, US2, US3)'
       <BookclubTarotApp storage={createMemoryStorage()} rng={deterministicRng()} />,
     );
 
-    fireEvent.click(
-      container.querySelector('[data-action="quick-deal"][data-count="2"]')!,
-    );
+    drawCards(container, 2);
 
     const select0 = container.querySelector<HTMLSelectElement>(
       '[data-action="select-modifier"][data-card-index="0"]',
@@ -251,9 +293,7 @@ describe('Integration — Drawing Flow & Card Detail Inspection (US1, US2, US3)'
       />,
     );
 
-    fireEvent.click(
-      container.querySelector('[data-action="quick-deal"][data-count="2"]')!,
-    );
+    drawCards(container, 2);
     const liveRegion = container.querySelector('[aria-live="polite"]')!;
 
     fireEvent.click(container.querySelector('[data-action="copy-guide"]')!);

@@ -21,6 +21,15 @@ function deterministicRng() {
   };
 }
 
+function drawCards(container: HTMLElement, count: number) {
+  const deckBtn = container.querySelector<HTMLButtonElement>(
+    '.deck-stack-btn[data-action="draw-one"]',
+  )!;
+  for (let i = 0; i < count; i += 1) {
+    fireEvent.click(deckBtn);
+  }
+}
+
 describe('Integration — Tactile Table Ritual (US2–US6)', () => {
   afterEach(() => {
     cleanup();
@@ -67,9 +76,7 @@ describe('Integration — Tactile Table Ritual (US2–US6)', () => {
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-checked')).toBe('true');
 
-    fireEvent.click(
-      container.querySelector('[data-action="quick-deal"][data-count="3"]')!,
-    );
+    drawCards(container, 3);
 
     // All 3 cards are concealed: clean card backs (no "Rivela" pill), no open-card triggers, no modifier selects, no redraw buttons, Copy Guide disabled
     const concealed = container.querySelectorAll<HTMLButtonElement>(
@@ -120,6 +127,12 @@ describe('Integration — Tactile Table Ritual (US2–US6)', () => {
     expect(container.querySelectorAll('[data-action="reveal-card"]')).toHaveLength(0);
     expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(3);
     expect(container.querySelector('[data-action="reveal-all"]')).toBeNull();
+
+    // Clicking "Pesca Tutte" while face-down mode is still ON keeps slots 0..2 revealed and deals slots 3..4 face-down
+    fireEvent.click(container.querySelector('[data-action="draw-all"]')!);
+    expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(3);
+    expect(container.querySelectorAll('[data-action="reveal-card"]')).toHaveLength(2);
+    expect(container.querySelector('[data-action="reveal-all"]')).not.toBeNull();
   });
 
   it('US4: redraws a single revealed card from slot and from inside CardDetailDialog keeping modifier and focus intact', () => {
@@ -127,9 +140,7 @@ describe('Integration — Tactile Table Ritual (US2–US6)', () => {
       <BookclubTarotApp storage={createMemoryStorage()} rng={deterministicRng()} />,
     );
 
-    fireEvent.click(
-      container.querySelector('[data-action="quick-deal"][data-count="3"]')!,
-    );
+    drawCards(container, 3);
     fireEvent.change(
       container.querySelector('[data-action="select-modifier"][data-card-index="0"]')!,
       { target: { value: 'character' } },
@@ -310,9 +321,7 @@ describe('Integration — Tactile Table Ritual (US2–US6)', () => {
     const deckBtn = container.querySelector<HTMLButtonElement>('.deck-stack-btn')!;
     expect(deckBtn.getAttribute('data-shuffle-version')).toBe('0');
 
-    fireEvent.click(
-      container.querySelector('[data-action="quick-deal"][data-count="2"]')!,
-    );
+    drawCards(container, 2);
     fireEvent.click(container.querySelector('[data-action="reset-reading"]')!);
 
     expect(deckBtn.getAttribute('data-shuffle-version')).toBe('1');
@@ -345,9 +354,7 @@ describe('Integration — Tactile Table Ritual (US2–US6)', () => {
         <BookclubTarotApp storage={createMemoryStorage()} rng={deterministicRng()} />,
       );
 
-      fireEvent.click(
-        container.querySelector('[data-action="quick-deal"][data-count="2"]')!,
-      );
+      drawCards(container, 2);
       fireEvent.click(container.querySelector('[data-action="reset-reading"]')!);
 
       const deckBtn = container.querySelector<HTMLButtonElement>('.deck-stack-btn')!;

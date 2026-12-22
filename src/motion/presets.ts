@@ -110,21 +110,6 @@ export const DECK_SHUFFLE_KEYFRAMES: {
   },
 };
 
-/** Smooth entrance/exit variants for the conditional quick-deal preset bar. */
-export const QUICK_DEAL_VARIANTS: Variants = {
-  initial: { opacity: 0, y: -6 },
-  animate: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: MOTION_TIMING.fastSec, ease: LUXURY_EASE },
-  },
-  exit: {
-    opacity: 0,
-    y: -6,
-    transition: { duration: MOTION_TIMING.fastSec, ease: LUXURY_EASE },
-  },
-};
-
 /** Smooth entrance/exit variants for copy confirmation status banners. */
 export const STATUS_BANNER_VARIANTS: Variants = {
   initial: { opacity: 0, y: 6, scale: 0.98 },

@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react';
 import type { RefObject } from 'react';
 import { getUiCopy } from '../data/i18n';
-import type { CopyStatus, Locale, SlotNumber } from '../domain/types';
+import { MAX_SPREAD_CARDS } from '../domain/reading';
+import type { CopyStatus, Locale } from '../domain/types';
 import type { ShareNotice, ShareStatus } from '../hooks/useReadingSession';
-import { QUICK_DEAL_VARIANTS, STATUS_BANNER_VARIANTS } from '../motion/presets';
+import { STATUS_BANNER_VARIANTS } from '../motion/presets';
 import {
   CheckIcon,
   CloseIcon,
@@ -12,8 +13,6 @@ import {
   LinkIcon,
   RedrawIcon,
 } from './icons/UiIcons';
-
-const SLOTS: readonly SlotNumber[] = [1, 2, 3, 4, 5];
 
 export interface DeckAltarProps {
   readonly locale: Locale;
@@ -24,7 +23,7 @@ export interface DeckAltarProps {
   readonly copyStatus: CopyStatus;
   readonly shareStatus: ShareStatus;
   readonly shareNotice: ShareNotice;
-  readonly onQuickDeal: (count: SlotNumber) => void;
+  readonly onDrawAll: () => void;
   readonly onToggleDealFaceDown: () => void;
   readonly onRevealAll: () => void;
   readonly onPickTableIcebreaker: () => void;
@@ -40,9 +39,10 @@ export interface DeckAltarProps {
 }
 
 /**
- * Streamlined upper quick-commands bar providing quick-deal presets, face-down
- * dealing toggle, icebreaker, presentation mode, sharing, guide export, reset,
- * and recovery/status notices while the physical tarot deck sits on the table.
+ * Streamlined upper quick-commands bar providing a single "Draw All" button,
+ * face-down dealing toggle, reveal all, icebreaker, presentation mode, sharing,
+ * guide export, reset, and recovery/status notices while the physical tarot deck
+ * sits on the table.
  */
 export function DeckAltar({
   locale,
@@ -53,7 +53,7 @@ export function DeckAltar({
   copyStatus,
   shareStatus,
   shareNotice,
-  onQuickDeal,
+  onDrawAll,
   onToggleDealFaceDown,
   onRevealAll,
   onPickTableIcebreaker,
@@ -69,39 +69,27 @@ export function DeckAltar({
 }: DeckAltarProps) {
   const copy = getUiCopy(locale);
   const isEmpty = drawnCount === 0;
+  const remainingSlots = Math.max(0, MAX_SPREAD_CARDS - drawnCount);
+  const isFull = remainingSlots === 0;
   const hasFaceDown = drawnCount > revealedCount;
 
   return (
     <section className="deck-altar" aria-label={copy.deckRegionLabel}>
       <div className="deck-controls">
         <div className="deck-commands-row">
-          {isEmpty ? (
-            <motion.div
-              className="quick-deal-bar"
-              role="group"
-              aria-label={copy.quickDealLabel}
-              variants={QUICK_DEAL_VARIANTS}
-              initial="initial"
-              animate="animate"
-            >
-              <span className="quick-deal-label">{copy.quickDealLabel}</span>
-              {SLOTS.map((count) => (
-                <button
-                  key={count}
-                  type="button"
-                  className="quick-deal-btn"
-                  data-action="quick-deal"
-                  data-count={count}
-                  aria-label={copy.quickDealAria(count)}
-                  onClick={() => onQuickDeal(count)}
-                >
-                  {copy.quickDealOption(count)}
-                </button>
-              ))}
-            </motion.div>
-          ) : null}
-
           <div className="action-bar">
+            <button
+              type="button"
+              className="btn btn--primary"
+              data-action="draw-all"
+              aria-label={copy.drawAllAria(remainingSlots)}
+              disabled={isFull}
+              onClick={onDrawAll}
+            >
+              <span aria-hidden="true">✦</span>
+              <span>{copy.drawAllCta}</span>
+            </button>
+
             <button
               type="button"
               role="switch"

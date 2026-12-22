@@ -113,17 +113,17 @@ export function drawNextCard(state: ReadingState, rng?: RandomGenerator): Readin
   };
 }
 
-export function dealQuickSpread(
+export function drawAllRemainingCards(
   state: ReadingState,
-  count: SlotNumber,
   rng?: RandomGenerator,
 ): ReadingState {
-  if (state.drawn.length > 0 || count < 1 || count > MAX_SPREAD_CARDS) {
+  const remainingToDraw = MAX_SPREAD_CARDS - state.drawn.length;
+  if (remainingToDraw <= 0) {
     return state;
   }
 
   let next = state;
-  for (let i = 0; i < count; i += 1) {
+  for (let i = 0; i < remainingToDraw; i += 1) {
     next = drawNextCard(next, rng);
   }
   return next;

@@ -64,7 +64,7 @@ export function BookclubTarotApp({
     fallbackShareText,
     announcement,
     drawOne,
-    quickDeal,
+    drawAll,
     toggleDealFaceDown,
     toggleReduceMotion,
     revealOne,
@@ -431,7 +431,7 @@ export function BookclubTarotApp({
                   copyStatus={state.copyStatus}
                   shareStatus={shareStatus}
                   shareNotice={shareNotice}
-                  onQuickDeal={quickDeal}
+                  onDrawAll={drawAll}
                   onToggleDealFaceDown={toggleDealFaceDown}
                   onRevealAll={revealAll}
                   onPickTableIcebreaker={pickTableIcebreaker}

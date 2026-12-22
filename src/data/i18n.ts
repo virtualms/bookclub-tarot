@@ -39,9 +39,8 @@ export interface UiDictionary {
   readonly deckHeading: string;
   readonly drawCardAria: string;
   readonly deckLimitReached: string;
-  readonly quickDealLabel: string;
-  readonly quickDealOption: (count: number) => string;
-  readonly quickDealAria: (count: number) => string;
+  readonly drawAllCta: string;
+  readonly drawAllAria: (remaining: number) => string;
   readonly emptySlotDrawAria: (position: number) => string;
   readonly cardAriaLabel: (
     position: number,
@@ -108,7 +107,12 @@ export interface UiDictionary {
   readonly guideKeywordsLabel: string;
   readonly guideHintsLabel: string;
   readonly announceDrawn: (title: string, count: number, max: number) => string;
-  readonly announceDealt: (count: number, max: number) => string;
+  readonly announceDrewAll: (
+    added: number,
+    total: number,
+    max: number,
+    faceDown: boolean,
+  ) => string;
   readonly announceReset: string;
   readonly announceLimitReached: string;
   readonly announceModifierApplied: (cardTitle: string, modifierLabel: string) => string;
@@ -182,12 +186,13 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     drawCardAria: 'Pesca la prossima carta dal mazzo dei Tarocchi',
     deckLimitReached:
       'Stesa completa (5 su 5) — avvia una Nuova Lettura per pescare ancora.',
-    quickDealLabel: 'Stesa rapida:',
-    quickDealOption: (count) => (count === 1 ? '1 carta' : `${count} carte`),
-    quickDealAria: (count) =>
-      count === 1
-        ? 'Pesca subito 1 carta per iniziare'
-        : `Pesca subito una stesa di ${count} carte`,
+    drawAllCta: 'Pesca Tutte',
+    drawAllAria: (remaining) =>
+      remaining <= 0
+        ? 'Stesa completa (5 su 5)'
+        : remaining === 1
+          ? 'Pesca l’ultima carta rimanente fino al limite di 5'
+          : `Pesca tutte le ${remaining} carte rimanenti fino al limite di 5`,
     emptySlotDrawAria: (position) =>
       `Slot ${position} vuoto: premi per pescare la prossima carta`,
     cardAriaLabel: (position, numeral, title, modifierLabel) =>
@@ -263,8 +268,16 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     guideHintsLabel: 'Spunti di discussione',
     announceDrawn: (title, count, max) =>
       `Pescata la carta ${title}. ${count} di ${max} carte sul tavolo.`,
-    announceDealt: (count, max) =>
-      `Stesa completata: ${count} di ${max} carte rivelate sul tavolo.`,
+    announceDrewAll: (added, total, max, faceDown) => {
+      if (added === 1) {
+        return faceDown
+          ? `Pescata l’ultima carta coperta. ${total} di ${max} carte sul tavolo.`
+          : `Pescata l’ultima carta. ${total} di ${max} carte sul tavolo.`;
+      }
+      return faceDown
+        ? `Pescate ${added} carte coperte. ${total} di ${max} carte sul tavolo.`
+        : `Pescate ${added} carte. ${total} di ${max} carte sul tavolo.`;
+    },
     announceReset: 'Tavolo azzerato e mazzo mescolato per una nuova lettura.',
     announceLimitReached:
       'Hai raggiunto il limite massimo di 5 carte per questa lettura.',
@@ -345,10 +358,13 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     deckHeading: 'Deck',
     drawCardAria: 'Draw the next card from the Tarot deck',
     deckLimitReached: 'Spread complete (5 of 5) — start a New Reading to draw again.',
-    quickDealLabel: 'Quick spread:',
-    quickDealOption: (count) => (count === 1 ? '1 card' : `${count} cards`),
-    quickDealAria: (count) =>
-      count === 1 ? 'Deal 1 card immediately' : `Deal a ${count}-card spread immediately`,
+    drawAllCta: 'Draw All',
+    drawAllAria: (remaining) =>
+      remaining <= 0
+        ? 'Spread complete (5 of 5)'
+        : remaining === 1
+          ? 'Draw the final remaining card to reach 5'
+          : `Draw all ${remaining} remaining cards to reach 5`,
     emptySlotDrawAria: (position) =>
       `Empty slot ${position}: activate to draw the next card`,
     cardAriaLabel: (position, numeral, title, modifierLabel) =>
@@ -423,7 +439,16 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     guideHintsLabel: 'Discussion hints',
     announceDrawn: (title, count, max) =>
       `Drew ${title}. ${count} of ${max} cards on the table.`,
-    announceDealt: (count, max) => `Spread dealt: ${count} of ${max} cards revealed.`,
+    announceDrewAll: (added, total, max, faceDown) => {
+      if (added === 1) {
+        return faceDown
+          ? `Drew the final face-down card. ${total} of ${max} cards on the table.`
+          : `Drew the final card. ${total} of ${max} cards on the table.`;
+      }
+      return faceDown
+        ? `Drew ${added} face-down cards. ${total} of ${max} cards on the table.`
+        : `Drew ${added} cards. ${total} of ${max} cards on the table.`;
+    },
     announceReset: 'Table cleared and full deck reshuffled for a new reading.',
     announceLimitReached: 'Maximum of 5 cards reached for this reading.',
     announceModifierApplied: (cardTitle, modifierLabel) =>

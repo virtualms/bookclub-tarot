@@ -62,12 +62,23 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     );
     expect(overflowEmpty).toBe(false);
 
-    // Quick-deal 3 cards, tag card 0 DOM element, then draw 2 more by clicking the tabletop deck up to 5
-    await page.locator('[data-action="quick-deal"][data-count="3"]').click();
-    await expect(page.locator('[data-action="open-card"]')).toHaveCount(3);
+    // Quick-deal presets are replaced by a single "Pesca Tutte" button
     await expect(page.locator('[data-action="quick-deal"]')).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText('Stesa rapida');
+    const drawAllBtn = page.locator('[data-action="draw-all"]');
+    await expect(drawAllBtn).toBeVisible();
+    await expect(drawAllBtn).toBeEnabled();
+    await expect(drawAllBtn).toContainText('Pesca Tutte');
 
-    // Mark card 0 DOM node to verify zero remount/flicker on subsequent draws (SC-003)
+    // Draw 3 cards via tabletop deck, tag card 0 DOM element, then click "Pesca Tutte" to fill the remaining 2 slots up to 5
+    const drawBtn = page.locator('.deck-stack-btn[data-action="draw-one"]');
+    await drawBtn.click();
+    await drawBtn.click();
+    await drawBtn.click();
+    await expect(page.locator('[data-action="open-card"]')).toHaveCount(3);
+    await expect(drawAllBtn).toBeEnabled();
+
+    // Mark card 0 DOM node to verify zero remount/flicker when "Pesca Tutte" fills remaining slots
     await page.evaluate(() => {
       const card0 = document.querySelector(
         '[data-action="open-card"][data-card-index="0"]',
@@ -77,11 +88,10 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
       }
     });
 
-    const drawBtn = page.locator('.deck-stack-btn[data-action="draw-one"]');
-    await drawBtn.click();
-    await drawBtn.click();
+    await drawAllBtn.click();
     await expect(page.locator('[data-action="open-card"]')).toHaveCount(5);
     await expect(drawBtn).toBeDisabled();
+    await expect(drawAllBtn).toBeDisabled();
     await expect(page.getByTestId('deck-cue')).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText('Stesa completa');
     await expect(page.locator('body')).not.toContainText('Apri spunti');
@@ -261,12 +271,13 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('./');
 
-    await page.locator('[data-action="quick-deal"][data-count="2"]').click();
+    await page.locator('.deck-stack-btn[data-action="draw-one"]').click();
+    await page.locator('.deck-stack-btn[data-action="draw-one"]').click();
     const initialIds = await page
       .locator('[data-action="open-card"]')
       .evaluateAll((els) => els.map((el) => el.getAttribute('data-card-id')));
 
-    // Switch to English via Settings without losing cards (zero drawn-counter, footer, or draw/open cue text in EN too)
+    // Switch to English via Settings without losing cards (zero quick-deal presets; button updates to "Draw All")
     await page.locator('[data-mode="settings"]').click();
     await page.locator('[data-action="settings-set-locale"][data-locale="en"]').click();
     await page.locator('[data-mode="reading"]').click();
@@ -274,6 +285,8 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     await expect(page.locator('h1')).toHaveText('Bookclub Tarot');
     await expect(page.getByTestId('drawn-counter')).toHaveCount(0);
     await expect(page.getByTestId('deck-cue')).toHaveCount(0);
+    await expect(page.locator('[data-action="quick-deal"]')).toHaveCount(0);
+    await expect(page.locator('[data-action="draw-all"]')).toContainText('Draw All');
     await expect(page.locator('footer.tarot-footer')).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText('Tap to draw');
     await expect(page.locator('body')).not.toContainText('View hints');
@@ -294,7 +307,7 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     await resetBtn.focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('[data-action="open-card"]')).toHaveCount(0);
-    await expect(page.locator('[data-action="quick-deal"]')).toHaveCount(5);
+    await expect(page.locator('[data-action="draw-all"]')).toBeEnabled();
   });
 
   test('supports rapid repeated draws up to 5 without duplicates and immediate mid-stagger card inspection', async ({
@@ -302,8 +315,8 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
   }) => {
     await page.goto('./');
 
-    // Rapidly trigger quick-deal 5 and immediately click card 0 mid-stagger
-    await page.locator('[data-action="quick-deal"][data-count="5"]').click();
+    // Trigger "Pesca Tutte" from empty table (5 cards) and immediately click card 0 mid-stagger
+    await page.locator('[data-action="draw-all"]').click();
     await page.locator('[data-action="open-card"][data-card-index="0"]').click();
 
     const dialog = page.locator('dialog[aria-labelledby="card-detail-title"]');
@@ -335,7 +348,10 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
   }) => {
     await page.goto('./');
 
-    await page.locator('[data-action="quick-deal"][data-count="3"]').click();
+    const deckBtn = page.locator('.deck-stack-btn[data-action="draw-one"]');
+    await deckBtn.click();
+    await deckBtn.click();
+    await deckBtn.click();
     await page.locator('[data-action="open-card"][data-card-index="0"]').click();
 
     const detailDialog = page.locator('dialog[aria-labelledby="card-detail-title"]');
@@ -568,6 +584,7 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     if (viewport && viewport.width <= 760) {
       const minNewTouchH = await page.evaluate(() => {
         const selectors = [
+          '[data-action="draw-all"]',
           '[data-action="toggle-face-down"]',
           '[data-action="share-spread"]',
           '[data-action="move-card-left"]',
@@ -788,7 +805,9 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     }
 
     // Draw 2 cards in Reading mode so we can confirm state preservation across modes
-    await page.locator('[data-action="quick-deal"][data-count="2"]').click();
+    const deckBtn = page.locator('.deck-stack-btn[data-action="draw-one"]');
+    await deckBtn.click();
+    await deckBtn.click();
     const readingCardIds = await page
       .locator('[data-action="open-card"]')
       .evaluateAll((els) => els.map((el) => el.getAttribute('data-card-id')));
