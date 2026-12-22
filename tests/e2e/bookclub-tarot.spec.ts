@@ -17,16 +17,36 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     );
     expect(overflowEmpty).toBe(false);
 
-    // Quick-deal 3 cards, then draw 2 more up to 5
+    // Quick-deal 3 cards, tag card 0 DOM element, then draw 2 more up to 5
     await page.locator('[data-action="quick-deal"][data-count="3"]').click();
     await expect(page.locator('[data-action="open-card"]')).toHaveCount(3);
     await expect(page.locator('[data-action="quick-deal"]')).toHaveCount(0);
+
+    // Mark card 0 DOM node to verify zero remount/flicker on subsequent draws (SC-003)
+    await page.evaluate(() => {
+      const card0 = document.querySelector(
+        '[data-action="open-card"][data-card-index="0"]',
+      );
+      if (card0) {
+        (card0 as HTMLElement & { __stableMarker?: boolean }).__stableMarker = true;
+      }
+    });
 
     const drawBtn = page.locator('.btn--primary[data-action="draw-one"]');
     await drawBtn.click();
     await drawBtn.click();
     await expect(page.locator('[data-action="open-card"]')).toHaveCount(5);
     await expect(drawBtn).toBeDisabled();
+
+    const card0Preserved = await page.evaluate(() => {
+      const card0 = document.querySelector(
+        '[data-action="open-card"][data-card-index="0"]',
+      );
+      return Boolean(
+        (card0 as (HTMLElement & { __stableMarker?: boolean }) | null)?.__stableMarker,
+      );
+    });
+    expect(card0Preserved).toBe(true);
 
     // All 5 drawn card IDs are unique & every visible WebP image loaded cleanly
     const cardIds = await page
@@ -195,5 +215,38 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     await page.keyboard.press('Enter');
     await expect(page.locator('[data-action="open-card"]')).toHaveCount(0);
     await expect(page.getByTestId('drawn-counter')).toHaveText('0 of 5 cards drawn');
+  });
+
+  test('supports rapid repeated draws up to 5 without duplicates and immediate mid-stagger card inspection', async ({
+    page,
+  }) => {
+    await page.goto('./');
+
+    // Rapidly trigger quick-deal 5 and immediately click card 0 mid-stagger
+    await page.locator('[data-action="quick-deal"][data-count="5"]').click();
+    await page.locator('[data-action="open-card"][data-card-index="0"]').click();
+
+    const dialog = page.locator('dialog[aria-labelledby="card-detail-title"]');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('.hint-item')).toHaveCount(4);
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).not.toBeVisible();
+
+    // Reset, then fire 6 rapid single-draw clicks — must cap cleanly at 5 unique cards
+    await page.locator('[data-action="reset-reading"]').click();
+    const drawBtn = page.locator('.btn--primary[data-action="draw-one"]');
+    for (let i = 0; i < 6; i += 1) {
+      if (await drawBtn.isEnabled()) {
+        await drawBtn.click();
+      }
+    }
+
+    await expect(page.locator('[data-action="open-card"]')).toHaveCount(5);
+    await expect(drawBtn).toBeDisabled();
+    const ids = await page
+      .locator('[data-action="open-card"]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('data-card-id')));
+    expect(new Set(ids).size).toBe(5);
   });
 });

@@ -1,0 +1,137 @@
+import type { Transition, Variants } from 'motion/react';
+
+/**
+ * Centralized motion tokens and presets for Bookclub Tarot.
+ * Adjust timing curves, spring physics, or stagger cadence here to customize
+ * motion feel across the entire application from one place.
+ */
+export const MOTION_TIMING = {
+  staggerStepSec: 0.085,
+  fastSec: 0.14,
+  flipSec: 0.54,
+  dialogSec: 0.18,
+  contentSwapSec: 0.2,
+} as const;
+
+/** Signature luxury deceleration curve matching `--ease-luxury` in tokens.css. */
+export const LUXURY_EASE: readonly [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+/** Tactile hover/tap spring for interactive tarot cards and deck controls. */
+export const CARD_HOVER_SPRING: Transition = {
+  type: 'spring',
+  stiffness: 360,
+  damping: 26,
+  mass: 0.8,
+};
+
+/** Initial 3D face-down state for freshly dealt tarot cards. */
+export const CARD_DEAL_INITIAL = {
+  opacity: 0.2,
+  rotateY: 180,
+  scale: 0.94,
+  y: 12,
+} as const;
+
+/** Settled face-up state for revealed tarot cards. */
+export const CARD_DEAL_ANIMATE = {
+  opacity: 1,
+  rotateY: 0,
+  scale: 1,
+  y: 0,
+} as const;
+
+/** GPU-composited hover elevation on revealed cards. */
+export const CARD_HOVER_POSE = {
+  y: -6,
+  scale: 1.015,
+} as const;
+
+/** Subtle tactile press feedback on revealed cards. */
+export const CARD_TAP_POSE = {
+  y: -2,
+  scale: 0.985,
+} as const;
+
+/** Build the staggered deal-and-flip transition for a newly drawn card. */
+export function getCardFlipTransition(staggerOrder: number): Transition {
+  return {
+    duration: MOTION_TIMING.flipSec,
+    delay: Math.max(0, staggerOrder) * MOTION_TIMING.staggerStepSec,
+    ease: LUXURY_EASE,
+  };
+}
+
+/** Smooth entrance/exit variants for the conditional quick-deal preset bar. */
+export const QUICK_DEAL_VARIANTS: Variants = {
+  initial: { opacity: 0, y: -6 },
+  animate: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: MOTION_TIMING.fastSec, ease: LUXURY_EASE },
+  },
+  exit: {
+    opacity: 0,
+    y: -6,
+    transition: { duration: MOTION_TIMING.fastSec, ease: LUXURY_EASE },
+  },
+};
+
+/** Smooth entrance/exit variants for copy confirmation status banners. */
+export const STATUS_BANNER_VARIANTS: Variants = {
+  initial: { opacity: 0, y: 6, scale: 0.98 },
+  animate: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { duration: MOTION_TIMING.dialogSec, ease: LUXURY_EASE },
+  },
+  exit: {
+    opacity: 0,
+    y: -4,
+    scale: 0.98,
+    transition: { duration: MOTION_TIMING.fastSec, ease: LUXURY_EASE },
+  },
+};
+
+/** Smooth dialog surface entrance animation inside native `<dialog>` without shrinking touch targets. */
+export const DIALOG_SURFACE_VARIANTS: Variants = {
+  initial: { opacity: 0, y: 8 },
+  animate: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: MOTION_TIMING.dialogSec, ease: LUXURY_EASE },
+  },
+};
+
+/** Subtle entrance/exit for the active narrative modifier callout inside the detail dialog. */
+export const MODIFIER_CALLOUT_VARIANTS: Variants = {
+  initial: { opacity: 0, y: 4 },
+  animate: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: MOTION_TIMING.fastSec, ease: LUXURY_EASE },
+  },
+  exit: {
+    opacity: 0,
+    y: -4,
+    transition: { duration: MOTION_TIMING.fastSec, ease: LUXURY_EASE },
+  },
+};
+
+/** Directional cross-fade variants when stepping Previous/Next inside CardDetailDialog. */
+export function getDetailContentVariants(direction: -1 | 0 | 1): Variants {
+  const offset = direction === 0 ? 0 : direction * 18;
+  return {
+    initial: { opacity: direction === 0 ? 1 : 0, x: offset },
+    animate: {
+      opacity: 1,
+      x: 0,
+      transition: { duration: MOTION_TIMING.contentSwapSec, ease: LUXURY_EASE },
+    },
+    exit: {
+      opacity: 0,
+      x: -offset,
+      transition: { duration: MOTION_TIMING.fastSec, ease: LUXURY_EASE },
+    },
+  };
+}
