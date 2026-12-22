@@ -1,0 +1,273 @@
+import { motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
+import { getCardById } from '../data/deck';
+import { getUiCopy } from '../data/i18n';
+import { NARRATIVE_MODIFIERS, getModifierById } from '../data/positions';
+import type { CardId, ModifierId, ReadingState } from '../domain/types';
+import {
+  DIALOG_SURFACE_VARIANTS,
+  MODIFIER_CALLOUT_VARIANTS,
+  getDetailContentVariants,
+} from '../motion/presets';
+import { ModalDialog } from './ModalDialog';
+import { ArtNouveauFrameSvg } from './artwork/ArtNouveauFrameSvg';
+
+export interface CardDetailDialogProps {
+  readonly state: ReadingState;
+  readonly navDirection: -1 | 0 | 1;
+  readonly onClose: () => void;
+  readonly onStep: (delta: -1 | 1) => void;
+  readonly onToggleModifier: (index: number, modifierId: ModifierId | null) => void;
+  readonly onRandomModifier: (index: number) => void;
+}
+
+export function CardDetailDialog({
+  state,
+  navDirection,
+  onClose,
+  onStep,
+  onToggleModifier,
+  onRandomModifier,
+}: CardDetailDialogProps) {
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const wasOpenRef = useRef(false);
+  const [brokenCardId, setBrokenCardId] = useState<CardId | null>(null);
+
+  const cardIndex = state.activeCardIndex;
+  const slot = cardIndex !== null ? state.drawn[cardIndex] : undefined;
+  const isOpen = cardIndex !== null && slot !== undefined;
+
+  useEffect(() => {
+    if (isOpen && !wasOpenRef.current) {
+      closeButtonRef.current?.focus();
+    }
+    wasOpenRef.current = isOpen;
+  }, [isOpen]);
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
+    if (!isOpen) return;
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      onStep(-1);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      onStep(1);
+    }
+  };
+
+  const { locale } = state;
+  const copy = getUiCopy(locale);
+
+  if (!isOpen || !slot) {
+    return (
+      <ModalDialog
+        open={false}
+        labelledBy="card-detail-title"
+        onClose={onClose}
+        onKeyDown={handleKeyDown}
+      >
+        {null}
+      </ModalDialog>
+    );
+  }
+
+  const card = getCardById(slot.cardId);
+  const activeMod = slot.modifierId ? getModifierById(slot.modifierId) : null;
+  const totalDrawn = state.drawn.length;
+  const showNav = totalDrawn > 1;
+  const contentVariants = getDetailContentVariants(navDirection);
+
+  return (
+    <ModalDialog
+      open={isOpen}
+      labelledBy="card-detail-title"
+      onClose={onClose}
+      onKeyDown={handleKeyDown}
+    >
+      <motion.div
+        className="dialog-surface"
+        variants={DIALOG_SURFACE_VARIANTS}
+        initial="initial"
+        animate="animate"
+      >
+        <div className="dialog-header">
+          <div className="dialog-meta">
+            <span className="dialog-badge">
+              {copy.dialogPositionBadge(cardIndex + 1, totalDrawn)}
+            </span>
+            {activeMod ? (
+              <span className="dialog-modifier-tag">✦ {activeMod.label[locale]}</span>
+            ) : null}
+          </div>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            className="dialog-close-btn"
+            data-action="close-dialog"
+            aria-label={copy.closeLabel}
+            onClick={onClose}
+          >
+            ✕ {copy.closeLabel}
+          </button>
+        </div>
+
+        <div className="dialog-body" tabIndex={0}>
+          <motion.div
+            key={card.id}
+            className="dialog-body-grid"
+            variants={contentVariants}
+            initial="initial"
+            animate="animate"
+          >
+            <div className="dialog-artwork-col">
+              <div className="dialog-card-frame">
+                <img
+                  className={`dialog-card-img ${brokenCardId === card.id ? 'tarot-card-img--broken' : ''}`}
+                  src={card.imagePath}
+                  alt={card.visualDescription[locale]}
+                  width={600}
+                  height={960}
+                  loading="eager"
+                  decoding="sync"
+                  onError={() => setBrokenCardId(card.id)}
+                />
+                <ArtNouveauFrameSvg />
+              </div>
+            </div>
+
+            <div className="dialog-copy-col">
+              <div className="dialog-card-heading">
+                <span className="dialog-numeral">{card.numeral}</span>
+                <h2 id="card-detail-title" className="dialog-title">
+                  {card.title[locale]}
+                </h2>
+              </div>
+
+              <section aria-labelledby="dialog-keywords-heading">
+                <h3 id="dialog-keywords-heading" className="dialog-section-label">
+                  {copy.keywordsHeading}
+                </h3>
+                <ul className="keyword-list">
+                  {card.keywords[locale].map((kw) => (
+                    <li key={kw} className="keyword-chip">
+                      {kw}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              <section aria-labelledby="dialog-meaning-heading">
+                <h3 id="dialog-meaning-heading" className="dialog-section-label">
+                  {copy.literaryMeaningHeading}
+                </h3>
+                <p className="literary-description">{card.literaryDescription[locale]}</p>
+              </section>
+
+              <section
+                className="dialog-modifier-section"
+                aria-labelledby="dialog-modifier-heading"
+              >
+                <div className="dialog-modifier-head">
+                  <h3 id="dialog-modifier-heading" className="dialog-section-label">
+                    {copy.modifierSectionHeading}
+                  </h3>
+                  <button
+                    type="button"
+                    className="modifier-chip modifier-chip--random"
+                    data-action="random-modifier"
+                    data-card-index={cardIndex}
+                    aria-label={copy.modifierRandomAria(card.title[locale])}
+                    onClick={() => onRandomModifier(cardIndex)}
+                  >
+                    ✦ {copy.modifierRandomCta}
+                  </button>
+                </div>
+
+                <div
+                  className="modifier-chip-group"
+                  role="group"
+                  aria-labelledby="dialog-modifier-heading"
+                >
+                  {NARRATIVE_MODIFIERS.map((mod) => {
+                    const isActive = slot.modifierId === mod.id;
+                    return (
+                      <button
+                        key={mod.id}
+                        type="button"
+                        className={`modifier-chip ${isActive ? 'modifier-chip--active' : ''}`}
+                        data-action="toggle-modifier"
+                        data-card-index={cardIndex}
+                        data-modifier-id={mod.id}
+                        aria-pressed={isActive}
+                        onClick={() =>
+                          onToggleModifier(cardIndex, isActive ? null : mod.id)
+                        }
+                      >
+                        {mod.label[locale]}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {activeMod ? (
+                  <motion.div
+                    key={activeMod.id}
+                    className="modifier-active-callout"
+                    variants={MODIFIER_CALLOUT_VARIANTS}
+                    initial="initial"
+                    animate="animate"
+                  >
+                    <span className="modifier-active-label">
+                      ✦ {copy.modifierActivePrefix}: {activeMod.label[locale]}
+                    </span>
+                    <p className="modifier-active-cue">{activeMod.cue[locale]}</p>
+                  </motion.div>
+                ) : (
+                  <p className="modifier-section-hint">{copy.modifierSectionHint}</p>
+                )}
+              </section>
+
+              <section aria-labelledby="dialog-hints-heading">
+                <h3 id="dialog-hints-heading" className="dialog-section-label">
+                  {copy.discussionHintsHeading}
+                </h3>
+                <ol className="hints-list">
+                  {card.discussionHints[locale].map((hint, idx) => (
+                    <li key={hint} className="hint-item">
+                      <span className="hint-number" aria-hidden="true">
+                        {idx + 1}.
+                      </span>
+                      <span>{hint}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            </div>
+          </motion.div>
+        </div>
+
+        {showNav ? (
+          <div className="dialog-footer">
+            <button
+              type="button"
+              className="btn btn--secondary"
+              data-action="prev-card"
+              onClick={() => onStep(-1)}
+            >
+              ← {copy.prevCardLabel}
+            </button>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              data-action="next-card"
+              onClick={() => onStep(1)}
+            >
+              {copy.nextCardLabel} →
+            </button>
+          </div>
+        ) : null}
+      </motion.div>
+    </ModalDialog>
+  );
+}

@@ -1,0 +1,73 @@
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import axe from 'axe-core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BookclubTarotApp } from '../../src/App';
+
+function createMemoryStorage() {
+  const map = new Map<string, string>();
+  return {
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      map.set(key, value);
+    },
+  };
+}
+
+async function expectNoA11yViolations(container: HTMLElement) {
+  const results = await axe.run(container, {
+    rules: {
+      // jsdom does not compute visual styles for color-contrast; Playwright verifies real contrast
+      'color-contrast': { enabled: false },
+    },
+  });
+  expect(results.violations).toEqual([]);
+}
+
+describe('Integration — Automated Accessibility (axe-core, FR-007, SC-002)', () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('passes axe-core checks on empty reading table', async () => {
+    const { container } = render(<BookclubTarotApp storage={createMemoryStorage()} />);
+    await expectNoA11yViolations(container);
+  });
+
+  it('passes axe-core checks with a full 5-card spread and open card detail dialog', async () => {
+    const { container } = render(<BookclubTarotApp storage={createMemoryStorage()} />);
+    fireEvent.click(
+      container.querySelector('[data-action="quick-deal"][data-count="5"]')!,
+    );
+    await expectNoA11yViolations(container);
+
+    fireEvent.click(
+      container.querySelector('[data-action="open-card"][data-card-index="0"]')!,
+    );
+    await expectNoA11yViolations(container);
+  });
+
+  it('passes axe-core checks when the clipboard fallback dialog is open', async () => {
+    const { container } = render(
+      <BookclubTarotApp
+        storage={createMemoryStorage()}
+        copyFn={vi.fn().mockResolvedValue(false)}
+      />,
+    );
+
+    fireEvent.click(
+      container.querySelector('[data-action="quick-deal"][data-count="2"]')!,
+    );
+    fireEvent.click(container.querySelector('[data-action="copy-guide"]')!);
+
+    await waitFor(() => {
+      expect(
+        container.querySelector('dialog.tarot-dialog--compact')?.hasAttribute('open'),
+      ).toBe(true);
+    });
+    await expectNoA11yViolations(container);
+  });
+});
