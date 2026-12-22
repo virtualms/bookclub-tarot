@@ -133,84 +133,121 @@ export function DeckAltar({
               <span>{copy.tableIcebreakerCta}</span>
             </button>
 
-            <button
-              ref={presentationButtonRef}
-              type="button"
-              className="btn btn--secondary"
-              data-action="toggle-presentation"
-              aria-pressed={isPresentationMode}
-              aria-label={copy.presentationModeAria}
-              disabled={isEmpty}
-              onClick={onTogglePresentationMode}
-            >
-              <span aria-hidden="true">⤢</span>
-              <span>{copy.presentationModeCta}</span>
-            </button>
+            <div className="action-bar__icons">
+              <button
+                ref={presentationButtonRef}
+                type="button"
+                className="btn btn--secondary btn--icon"
+                data-action="toggle-presentation"
+                aria-pressed={isPresentationMode}
+                aria-label={copy.presentationModeAria}
+                title={copy.presentationModeCta}
+                disabled={isEmpty}
+                onClick={onTogglePresentationMode}
+              >
+                <svg
+                  className="btn__icon-svg"
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+                  <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+                  <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+                  <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+                </svg>
+              </button>
 
-            {!isEmpty ? (
-              <>
-                <button
-                  ref={shareButtonRef}
-                  type="button"
-                  className="btn btn--secondary"
-                  data-action="share-spread"
-                  onClick={onShareSpread}
-                >
-                  {copy.shareSpreadCta}
-                </button>
-                <button
-                  ref={copyButtonRef}
-                  type="button"
-                  className="btn btn--secondary"
-                  data-action="copy-guide"
-                  disabled={revealedCount === 0}
-                  onClick={onCopyGuide}
-                >
-                  {copy.copyGuideCta}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn--ghost"
-                  data-action="reset-reading"
-                  onClick={onReset}
-                >
-                  {copy.newReadingCta}
-                </button>
-              </>
-            ) : null}
+              {!isEmpty ? (
+                <>
+                  <button
+                    ref={shareButtonRef}
+                    type="button"
+                    className="btn btn--secondary btn--icon"
+                    data-action="share-spread"
+                    aria-label={copy.shareSpreadCta}
+                    title={copy.shareSpreadCta}
+                    onClick={onShareSpread}
+                  >
+                    <svg
+                      className="btn__icon-svg"
+                      viewBox="0 0 24 24"
+                      width="18"
+                      height="18"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                    </svg>
+                  </button>
+                  <button
+                    ref={copyButtonRef}
+                    type="button"
+                    className="btn btn--secondary btn--icon"
+                    data-action="copy-guide"
+                    aria-label={copy.copyGuideCta}
+                    title={copy.copyGuideCta}
+                    disabled={revealedCount === 0}
+                    onClick={onCopyGuide}
+                  >
+                    <svg
+                      className="btn__icon-svg"
+                      viewBox="0 0 24 24"
+                      width="18"
+                      height="18"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--icon"
+                    data-action="reset-reading"
+                    aria-label={copy.newReadingCta}
+                    title={copy.newReadingCta}
+                    onClick={onReset}
+                  >
+                    <svg
+                      className="btn__icon-svg btn__icon-svg--refresh"
+                      viewBox="0 0 24 24"
+                      width="18"
+                      height="18"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                      <path d="M21 3v6h-6" />
+                    </svg>
+                  </button>
+                </>
+              ) : null}
+            </div>
           </div>
         </div>
 
         <AnimatePresence>
-          {copyStatus === 'copied' ? (
-            <motion.p
-              key="copy-status-banner"
-              className="status-banner"
-              role="status"
-              variants={STATUS_BANNER_VARIANTS}
-              initial="initial"
-              animate="animate"
-              exit="exit"
-            >
-              {copy.copySuccessToast}
-            </motion.p>
-          ) : null}
-
-          {shareStatus === 'copied' ? (
-            <motion.p
-              key="share-status-banner"
-              className="status-banner"
-              data-testid="share-status-banner"
-              role="status"
-              variants={STATUS_BANNER_VARIANTS}
-              initial="initial"
-              animate="animate"
-              exit="exit"
-            >
-              {copy.shareSuccessToast}
-            </motion.p>
-          ) : null}
-
           {shareNotice === 'invalid-link' ? (
             <motion.div
               key="share-invalid-notice"
@@ -232,6 +269,68 @@ export function DeckAltar({
               >
                 ✕
               </button>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      </div>
+
+      <div className="copy-toast-host">
+        <AnimatePresence>
+          {copyStatus === 'copied' ? (
+            <motion.div
+              key="copy-status-banner"
+              className="status-banner copy-toast"
+              data-testid="copy-status-banner"
+              role="status"
+              variants={STATUS_BANNER_VARIANTS}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+            >
+              <svg
+                className="copy-toast__icon"
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+              <span>{copy.copySuccessToast}</span>
+            </motion.div>
+          ) : null}
+
+          {shareStatus === 'copied' ? (
+            <motion.div
+              key="share-status-banner"
+              className="status-banner copy-toast"
+              data-testid="share-status-banner"
+              role="status"
+              variants={STATUS_BANNER_VARIANTS}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+            >
+              <svg
+                className="copy-toast__icon"
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+              <span>{copy.shareSuccessToast}</span>
             </motion.div>
           ) : null}
         </AnimatePresence>

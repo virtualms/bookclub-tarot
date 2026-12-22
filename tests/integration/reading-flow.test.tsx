@@ -137,8 +137,16 @@ describe('Integration — Drawing Flow & Card Detail Inspection (US1, US2, US3)'
     );
     expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(5);
 
+    // Reset button is an icon-only circular refresh trigger with accessible label
+    const resetBtn = container.querySelector<HTMLButtonElement>(
+      '[data-action="reset-reading"]',
+    )!;
+    expect(resetBtn.getAttribute('aria-label')).toBe('Nuova Lettura');
+    expect(resetBtn.textContent?.trim()).toBe('');
+    expect(resetBtn.querySelector('svg')).not.toBeNull();
+
     // Reset reading clears cards and restores quick-deal presets and active deck cue
-    fireEvent.click(container.querySelector('[data-action="reset-reading"]')!);
+    fireEvent.click(resetBtn);
     expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(0);
     expect(container.querySelector('[data-testid="drawn-counter"]')).toBeNull();
     expect(container.querySelector('[data-testid="deck-cue"]')?.textContent).toContain(

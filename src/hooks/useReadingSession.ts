@@ -50,6 +50,9 @@ export interface LiveAnnouncement {
 export type ShareStatus = 'idle' | 'copied' | 'fallback';
 export type ShareNotice = 'invalid-link' | null;
 
+/** Duration (ms) before the copy/share completion toast popup auto-dismisses. */
+export const COPY_TOAST_DURATION_MS = 2800;
+
 export interface UseReadingSessionOptions {
   readonly storage?: Pick<Storage, 'getItem' | 'setItem'>;
   readonly rng?: RandomGenerator;
@@ -965,6 +968,28 @@ export function useReadingSession(
       window.removeEventListener('hashchange', handleHashChange);
     };
   }, [rng, shareHash]);
+
+  // Auto-dismiss brief copy/share completion popup toast after COPY_TOAST_DURATION_MS.
+  useEffect(() => {
+    const isCopyToast = session.reading.copyStatus === 'copied';
+    const isShareToast = session.shareStatus === 'copied';
+    if ((!isCopyToast && !isShareToast) || typeof window === 'undefined') {
+      return;
+    }
+
+    const timerId = window.setTimeout(() => {
+      if (isCopyToast) {
+        dispatch({ type: 'SET_COPY_STATUS', status: 'idle' });
+      }
+      if (isShareToast) {
+        dispatch({ type: 'SET_SHARE_STATUS', status: 'idle' });
+      }
+    }, COPY_TOAST_DURATION_MS);
+
+    return () => {
+      window.clearTimeout(timerId);
+    };
+  }, [session.announcement.id, session.reading.copyStatus, session.shareStatus]);
 
   const drawOne = useCallback(() => {
     dispatch({ type: 'DRAW_ONE', rng });

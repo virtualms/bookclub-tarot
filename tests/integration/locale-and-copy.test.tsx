@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BookclubTarotApp } from '../../src/App';
 import { getCardById } from '../../src/data/deck';
 import type { CardId } from '../../src/domain/types';
+import { COPY_TOAST_DURATION_MS } from '../../src/hooks/useReadingSession';
 
 function createMemoryStorage() {
   const map = new Map<string, string>();
@@ -61,7 +62,7 @@ describe('Integration — Bilingual IT/EN Switching, Reload Persistence & Copy G
     expect(restoredCards[0]?.dataset.cardId).toBe(firstId);
   });
 
-  it('copies formatted discussion guide in active language and shows confirmation', async () => {
+  it('copies formatted discussion guide in active language, shows a brief auto-dismissing popup toast, and renders icon-only utility buttons', async () => {
     const copyFn = vi.fn().mockResolvedValue(true);
     const { container } = render(
       <BookclubTarotApp storage={createMemoryStorage()} copyFn={copyFn} />,
@@ -70,17 +71,45 @@ describe('Integration — Bilingual IT/EN Switching, Reload Persistence & Copy G
     fireEvent.click(
       container.querySelector('[data-action="quick-deal"][data-count="2"]')!,
     );
-    fireEvent.click(container.querySelector('[data-action="copy-guide"]')!);
 
-    await waitFor(() => {
+    // Presentation, Share Link, Copy Guide, and Refresh buttons are accessible icon-only triggers
+    for (const selector of [
+      '[data-action="toggle-presentation"]',
+      '[data-action="share-spread"]',
+      '[data-action="copy-guide"]',
+      '[data-action="reset-reading"]',
+    ]) {
+      const btn = container.querySelector<HTMLButtonElement>(selector)!;
+      expect(btn.querySelector('svg')).not.toBeNull();
+      expect(btn.textContent?.trim()).toBe('');
+      expect(btn.getAttribute('aria-label')?.length).toBeGreaterThan(0);
+      expect(btn.getAttribute('title')?.length).toBeGreaterThan(0);
+    }
+
+    vi.useFakeTimers();
+    try {
+      await act(async () => {
+        fireEvent.click(container.querySelector('[data-action="copy-guide"]')!);
+        await Promise.resolve();
+      });
+
       expect(copyFn).toHaveBeenCalledTimes(1);
-    });
-    expect(copyFn.mock.calls[0]?.[0]).toContain('Tarocchi del Book Club');
-    await waitFor(() => {
-      expect(container.querySelector('.status-banner')?.textContent).toContain(
-        'Guida copiata negli appunti',
-      );
-    });
+      expect(copyFn.mock.calls[0]?.[0]).toContain('Tarocchi del Book Club');
+      expect(
+        container.querySelector('[data-testid="copy-status-banner"]')?.textContent,
+      ).toContain('Guida copiata negli appunti');
+
+      // Toast auto-dismisses after COPY_TOAST_DURATION_MS (and exit transition completes)
+      await act(async () => {
+        vi.advanceTimersByTime(COPY_TOAST_DURATION_MS);
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(500);
+      });
+      expect(container.querySelector('[data-testid="copy-status-banner"]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('opens an accessible selectable-text fallback dialog when clipboard access is blocked and live-updates locale', async () => {

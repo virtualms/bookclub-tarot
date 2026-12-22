@@ -324,6 +324,12 @@
   gap: var(--space-3);
 }
 
+.action-bar__icons {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .btn {
   appearance: none;
   display: inline-flex;
@@ -384,6 +390,25 @@
 .btn--ghost:hover:not(:disabled) {
   border-color: var(--gold-border);
   color: var(--text-ivory);
+}
+
+.btn--icon {
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.btn__icon-svg {
+  display: block;
+  transition: transform var(--duration-fast) var(--ease-luxury);
+}
+
+.btn--icon:hover:not(:disabled) .btn__icon-svg--refresh {
+  transform: rotate(35deg);
 }
 
 /* Quick-Deal Presets */
@@ -465,6 +490,43 @@
 .status-banner__dismiss:hover {
   background: rgb(10 15 31 / 0.78);
   border-color: var(--gold-bright);
+}
+
+/* Floating Auto-Dismissing Copy/Share Completion Toast Popup */
+.copy-toast-host {
+  position: fixed;
+  left: 50%;
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 60;
+  width: min(calc(100vw - 2rem), 460px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.copy-toast {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  max-width: 100%;
+  padding: 0.72rem 1.2rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--status-success-border);
+  background: rgb(12 24 34 / 0.96);
+  color: var(--status-success-text);
+  box-shadow:
+    0 16px 38px rgb(2 4 12 / 0.72),
+    0 0 22px rgb(94 214 150 / 0.2);
+  backdrop-filter: blur(10px);
+  text-align: center;
+}
+
+.copy-toast__icon {
+  flex-shrink: 0;
+  color: var(--status-success-text);
 }
 
 /* Spread Grid */
@@ -1020,6 +1082,19 @@
     letter-spacing: 0.04em;
   }
 
+  .action-bar .btn--icon {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .action-bar__icons {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
   .quick-deal-btn {
     min-height: 44px;
     padding: 0.45rem 0.85rem;
@@ -1028,6 +1103,11 @@
   .status-banner {
     width: 100%;
     text-align: center;
+  }
+
+  .copy-toast {
+    width: fit-content;
+    border-radius: var(--radius-md);
   }
 
   .spread-grid {
@@ -1069,7 +1149,7 @@
 
   .icebreaker-spotlight__btn {
     flex: 1 1 auto;
-    min-height: 44px;
+    min-height: 45px;
     padding: 0.5rem 0.75rem;
     font-size: 0.78rem;
   }
@@ -1082,7 +1162,7 @@
 
   .presentation-bar__btn {
     flex: 1 1 auto;
-    min-height: 44px;
+    min-height: 45px;
     padding: 0.5rem 0.75rem;
     font-size: 0.78rem;
   }
@@ -1142,7 +1222,8 @@
   }
 
   .empty-slot-btn:hover .empty-slot-star,
-  .empty-slot-btn:focus-visible .empty-slot-star {
+  .empty-slot-btn:focus-visible .empty-slot-star,
+  .btn--icon:hover:not(:disabled) .btn__icon-svg--refresh {
     transform: none;
   }
 }
