@@ -377,4 +377,122 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     await page.keyboard.press('Escape');
     await expect(detailDialog).not.toBeVisible();
   });
+
+  test('supports shareable reading links, malformed link recovery, interactive empty slots, concealed reveal, redraw, reorder, and >=44px mobile touch targets', async ({
+    page,
+  }) => {
+    // 1. Open valid shareable URL with mixed revealed/face-down cards & modifiers in English
+    await page.goto('./#r=1.en.00:s,16h:n,21:r');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('[data-action="open-card"]')).toHaveCount(2);
+    await expect(page.locator('[data-action="reveal-card"]')).toHaveCount(1);
+    await expect(page.locator('[data-action="reveal-all"]')).toBeVisible();
+    await expect(page.locator('[data-action="share-spread"]')).toBeVisible();
+
+    // Regression check: concealed card must truly preserve 3D faces (no opacity flattening) and paint the back face + Reveal cue
+    const concealedCard = page.locator('[data-action="reveal-card"]').first();
+    await concealedCard.scrollIntoViewIfNeeded();
+    const concealedRenderCheck = await page.evaluate(() => {
+      const card = document.querySelector<HTMLElement>('[data-action="reveal-card"]');
+      const inner = card?.querySelector<HTMLElement>('.tarot-card-inner');
+      const front = card?.querySelector<HTMLElement>('.tarot-card-face--front');
+      const backCue = card?.querySelector<HTMLElement>('.tarot-back-cue');
+      if (!card || !inner || !front || !backCue) return null;
+      const innerCs = getComputedStyle(inner);
+      const frontCs = getComputedStyle(front);
+      const rect = card.getBoundingClientRect();
+      const hit = document.elementFromPoint(
+        rect.left + rect.width / 2,
+        rect.top + rect.height / 2,
+      );
+      return {
+        willChange: innerCs.willChange,
+        opacity: innerCs.opacity,
+        transformStyle: innerCs.transformStyle,
+        frontTransform: frontCs.transform,
+        hitFace: hit?.closest('.tarot-card-face')?.className ?? '',
+        backCueText: backCue.textContent?.trim() ?? '',
+      };
+    });
+    expect(concealedRenderCheck).not.toBeNull();
+    expect(concealedRenderCheck!.willChange).not.toContain('opacity');
+    expect(concealedRenderCheck!.opacity).toBe('1');
+    expect(concealedRenderCheck!.transformStyle).toBe('preserve-3d');
+    expect(concealedRenderCheck!.frontTransform).not.toBe('none');
+    expect(concealedRenderCheck!.hitFace).toContain('tarot-card-face--back');
+    expect(concealedRenderCheck!.backCueText).toContain('Reveal');
+
+    // 2. Tap an empty slot directly (US2) -> draws 4th card and clears #r= hash via replaceState
+    await page.locator('[data-action="draw-from-slot"]').first().click();
+    await expect(page.getByTestId('drawn-counter')).toHaveText('4 of 5 cards drawn');
+    expect(await page.evaluate(() => window.location.hash)).toBe('');
+
+    // Reload keeps the 4-card edited reading rather than snapping back to old 3-card link
+    await page.reload();
+    await expect(page.getByTestId('drawn-counter')).toHaveText('4 of 5 cards drawn');
+
+    // 3. Reveal concealed card (US3) and redraw card 0 (US4)
+    await page.locator('[data-action="reveal-card"]').first().click();
+    await expect(page.locator('[data-action="reveal-card"]')).toHaveCount(0);
+    await expect(page.locator('[data-action="open-card"]')).toHaveCount(4);
+
+    const card0Before = await page
+      .locator('[data-action="open-card"][data-card-index="0"]')
+      .getAttribute('data-card-id');
+    await page.locator('[data-action="redraw-card"][data-card-index="0"]').click();
+    const card0After = await page
+      .locator('[data-action="open-card"][data-card-index="0"]')
+      .getAttribute('data-card-id');
+    expect(card0After).not.toBe(card0Before);
+
+    // 4. Reorder card 0 -> slot 1 (US5)
+    const card1Before = await page
+      .locator('[data-action="open-card"][data-card-index="1"]')
+      .getAttribute('data-card-id');
+    await page.locator('[data-action="move-card-right"][data-card-index="0"]').click();
+    await expect(
+      page.locator('[data-action="open-card"][data-card-index="0"]'),
+    ).toHaveAttribute('data-card-id', card1Before!);
+    await expect(
+      page.locator('[data-action="open-card"][data-card-index="1"]'),
+    ).toHaveAttribute('data-card-id', card0After!);
+
+    // 5. Verify zero horizontal overflow & >=44px mobile touch targets on all new controls
+    const overflowX = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(overflowX).toBe(false);
+
+    const viewport = page.viewportSize();
+    if (viewport && viewport.width <= 760) {
+      const minNewTouchH = await page.evaluate(() => {
+        const selectors = [
+          '[data-action="toggle-face-down"]',
+          '[data-action="share-spread"]',
+          '[data-action="move-card-left"]',
+          '[data-action="move-card-right"]',
+          '[data-action="redraw-card"]',
+          '[data-action="draw-from-slot"]',
+        ];
+        return Math.min(
+          ...selectors.map((sel) => {
+            const rect = document.querySelector(sel)?.getBoundingClientRect();
+            return rect ? rect.height : 0;
+          }),
+        );
+      });
+      expect(minNewTouchH).toBeGreaterThanOrEqual(44);
+    }
+
+    // 6. Malformed shareable URL recovers cleanly with warning banner and zero duplicates
+    await page.goto('./#r=1.it.09,09,99');
+    await expect(page.getByTestId('share-invalid-notice')).toBeVisible();
+    await expect(page.locator('[data-action="open-card"]')).toHaveCount(1);
+
+    // 7. WCAG AA axe audit on recovered state with new controls & notice banner
+    const axeRitual = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(axeRitual.violations).toEqual([]);
+  });
 });

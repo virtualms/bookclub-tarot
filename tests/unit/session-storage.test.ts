@@ -16,24 +16,32 @@ function createMemoryStorage(initial: Record<string, string> = {}) {
   };
 }
 
-describe('Defensive Session Storage (FR-013, FR-015)', () => {
-  it('defaults to Italian and empty spread when storage is empty', () => {
+describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
+  it('defaults to Italian, empty spread, and face-up mode when storage is empty', () => {
     const storage = createMemoryStorage();
     expect(loadReadingSession(storage)).toEqual({
       locale: 'it',
       drawnCardIds: [],
       modifiers: [],
+      revealed: [],
+      dealFaceDown: false,
     });
   });
 
-  it('saves and restores a valid PersistedReadingV1 payload including optional per-card modifiers', () => {
+  it('saves and restores a valid PersistedReadingV1 payload including modifiers, revealed flags, and dealFaceDown', () => {
     const storage = createMemoryStorage();
     const ok = saveReadingSession(
       {
         locale: 'en',
+        dealFaceDown: true,
         drawn: [
-          { position: 1, cardId: '09-hermit', modifierId: null },
-          { position: 2, cardId: '16-tower', modifierId: 'turning-point' },
+          { position: 1, cardId: '09-hermit', modifierId: null, revealed: false },
+          {
+            position: 2,
+            cardId: '16-tower',
+            modifierId: 'turning-point',
+            revealed: true,
+          },
         ],
       },
       storage,
@@ -44,6 +52,26 @@ describe('Defensive Session Storage (FR-013, FR-015)', () => {
       locale: 'en',
       drawnCardIds: ['09-hermit', '16-tower'],
       modifiers: [null, 'turning-point'],
+      revealed: [false, true],
+      dealFaceDown: true,
+    });
+  });
+
+  it('loads legacy PersistedReadingV1 payloads without revealed or dealFaceDown as all revealed and face-up', () => {
+    const legacyRaw = JSON.stringify({
+      version: 1,
+      locale: 'it',
+      drawnCardIds: ['00-fool', '19-sun'],
+      modifiers: ['setting', null],
+    });
+    const storage = createMemoryStorage({ [STORAGE_KEY]: legacyRaw });
+
+    expect(loadReadingSession(storage)).toEqual({
+      locale: 'it',
+      drawnCardIds: ['00-fool', '19-sun'],
+      modifiers: ['setting', null],
+      revealed: [true, true],
+      dealFaceDown: false,
     });
   });
 
@@ -51,13 +79,34 @@ describe('Defensive Session Storage (FR-013, FR-015)', () => {
     const cases: Array<
       [
         string,
-        { locale: 'it' | 'en'; drawnCardIds: string[]; modifiers: (string | null)[] },
+        {
+          locale: 'it' | 'en';
+          drawnCardIds: string[];
+          modifiers: (string | null)[];
+          revealed: boolean[];
+          dealFaceDown: boolean;
+        },
       ]
     > = [
-      ['{not-valid-json', { locale: 'it', drawnCardIds: [], modifiers: [] }],
+      [
+        '{not-valid-json',
+        {
+          locale: 'it',
+          drawnCardIds: [],
+          modifiers: [],
+          revealed: [],
+          dealFaceDown: false,
+        },
+      ],
       [
         JSON.stringify({ version: 2, locale: 'en', drawnCardIds: ['00-fool'] }),
-        { locale: 'it', drawnCardIds: [], modifiers: [] },
+        {
+          locale: 'it',
+          drawnCardIds: [],
+          modifiers: [],
+          revealed: [],
+          dealFaceDown: false,
+        },
       ],
       [
         JSON.stringify({
@@ -65,7 +114,13 @@ describe('Defensive Session Storage (FR-013, FR-015)', () => {
           locale: 'en',
           drawnCardIds: ['00-fool', '00-fool'],
         }),
-        { locale: 'en', drawnCardIds: [], modifiers: [] },
+        {
+          locale: 'en',
+          drawnCardIds: [],
+          modifiers: [],
+          revealed: [],
+          dealFaceDown: false,
+        },
       ],
       [
         JSON.stringify({
@@ -73,7 +128,13 @@ describe('Defensive Session Storage (FR-013, FR-015)', () => {
           locale: 'it',
           drawnCardIds: ['00-fool', '99-unknown'],
         }),
-        { locale: 'it', drawnCardIds: [], modifiers: [] },
+        {
+          locale: 'it',
+          drawnCardIds: [],
+          modifiers: [],
+          revealed: [],
+          dealFaceDown: false,
+        },
       ],
       [
         JSON.stringify({
@@ -88,7 +149,13 @@ describe('Defensive Session Storage (FR-013, FR-015)', () => {
             '05-hierophant',
           ],
         }),
-        { locale: 'en', drawnCardIds: [], modifiers: [] },
+        {
+          locale: 'en',
+          drawnCardIds: [],
+          modifiers: [],
+          revealed: [],
+          dealFaceDown: false,
+        },
       ],
       [
         JSON.stringify({
@@ -96,7 +163,13 @@ describe('Defensive Session Storage (FR-013, FR-015)', () => {
           locale: 'fr',
           drawnCardIds: ['09-hermit'],
         }),
-        { locale: 'it', drawnCardIds: ['09-hermit'], modifiers: [null] },
+        {
+          locale: 'it',
+          drawnCardIds: ['09-hermit'],
+          modifiers: [null],
+          revealed: [true],
+          dealFaceDown: false,
+        },
       ],
       [
         JSON.stringify({
@@ -104,11 +177,15 @@ describe('Defensive Session Storage (FR-013, FR-015)', () => {
           locale: 'it',
           drawnCardIds: ['09-hermit', '16-tower'],
           modifiers: ['bogus-modifier', 'tension'],
+          revealed: [false, 'invalid'],
+          dealFaceDown: 'yes',
         }),
         {
           locale: 'it',
           drawnCardIds: ['09-hermit', '16-tower'],
           modifiers: [null, 'tension'],
+          revealed: [false, true],
+          dealFaceDown: false,
         },
       ],
     ];
@@ -133,12 +210,14 @@ describe('Defensive Session Storage (FR-013, FR-015)', () => {
       locale: 'it',
       drawnCardIds: [],
       modifiers: [],
+      revealed: [],
+      dealFaceDown: false,
     });
     expect(
       saveReadingSession(
         {
           locale: 'it',
-          drawn: [{ position: 1, cardId: '00-fool', modifierId: null }],
+          drawn: [{ position: 1, cardId: '00-fool', modifierId: null, revealed: true }],
         },
         brokenStorage,
       ),

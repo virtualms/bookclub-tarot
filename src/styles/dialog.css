@@ -121,6 +121,13 @@
   gap: var(--space-3);
 }
 
+.dialog-redraw-btn {
+  width: 100%;
+  max-width: 280px;
+  min-height: 40px;
+  font-size: 0.8rem;
+}
+
 .dialog-card-frame {
   position: relative;
   width: 100%;
@@ -484,6 +491,11 @@
 
   .dialog-card-frame {
     max-width: 170px;
+  }
+
+  .dialog-redraw-btn {
+    max-width: 170px;
+    min-height: 45px;
   }
 
   .modifier-chip {

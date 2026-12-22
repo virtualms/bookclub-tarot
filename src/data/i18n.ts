@@ -17,13 +17,29 @@ export interface UiDictionary {
   readonly emptyTableHint: string;
   readonly clickCardCue: string;
   readonly emptySlotCue: string;
+  readonly emptySlotDrawAria: (position: number) => string;
   readonly cardAriaLabel: (
     position: number,
     numeral: string,
     title: string,
     modifierLabel: string | null,
   ) => string;
+  readonly cardFaceDownAria: (position: number) => string;
   readonly emptySlotLabel: (position: number) => string;
+  readonly dealFaceDownLabel: string;
+  readonly revealAllCta: string;
+  readonly revealCardCue: string;
+  readonly redrawCardCta: string;
+  readonly redrawCardAria: (position: number, title: string) => string;
+  readonly redrawDetailCta: string;
+  readonly moveCardLeftAria: (position: number) => string;
+  readonly moveCardRightAria: (position: number) => string;
+  readonly shareSpreadCta: string;
+  readonly shareSuccessToast: string;
+  readonly shareFallbackTitle: string;
+  readonly shareFallbackHint: string;
+  readonly shareInvalidNotice: string;
+  readonly dismissNoticeAria: string;
   readonly modifierPlaceholder: string;
   readonly modifierSelectAria: (position: number, cardTitle: string) => string;
   readonly modifierRandomCta: string;
@@ -63,6 +79,15 @@ export interface UiDictionary {
   readonly announceLimitReached: string;
   readonly announceModifierApplied: (cardTitle: string, modifierLabel: string) => string;
   readonly announceModifierCleared: (cardTitle: string) => string;
+  readonly announceRevealed: (title: string, position: number) => string;
+  readonly announceRevealedAll: (count: number) => string;
+  readonly announceDealFaceDownToggled: (enabled: boolean) => string;
+  readonly announceRedrawn: (position: number, title: string) => string;
+  readonly announceReordered: (
+    title: string | null,
+    fromPosition: number,
+    toPosition: number,
+  ) => string;
 }
 
 export const UI_COPY: LocalizedCopy<UiDictionary> = {
@@ -91,12 +116,32 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     emptyTableHint:
       'Tocca il mazzo o scegli una stesa rapida per evocare gli archetipi della tua discussione.',
     clickCardCue: 'Apri spunti',
-    emptySlotCue: 'In attesa di una carta',
+    emptySlotCue: 'Tocca per pescare',
+    emptySlotDrawAria: (position) =>
+      `Slot ${position} vuoto: premi per pescare la prossima carta`,
     cardAriaLabel: (position, numeral, title, modifierLabel) =>
       modifierLabel
         ? `Carta ${position}: ${numeral} ${title}, modificatore ${modifierLabel}. Premi per aprire descrizione e spunti di discussione.`
         : `Carta ${position}: ${numeral} ${title}. Premi per aprire descrizione e spunti di discussione.`,
+    cardFaceDownAria: (position) => `Carta ${position} coperta. Premi per rivelarla.`,
     emptySlotLabel: (position) => `Slot ${position} in attesa`,
+    dealFaceDownLabel: 'Pesca coperte',
+    revealAllCta: 'Rivela tutte',
+    revealCardCue: 'Rivela',
+    redrawCardCta: 'Ripesca',
+    redrawCardAria: (position, title) =>
+      `Sostituisci Carta ${position} (${title}) con una nuova carta`,
+    redrawDetailCta: 'Ripesca carta',
+    moveCardLeftAria: (position) => `Sposta Carta ${position} a sinistra`,
+    moveCardRightAria: (position) => `Sposta Carta ${position} a destra`,
+    shareSpreadCta: 'Condividi Stesa',
+    shareSuccessToast: 'Link della stesa copiato negli appunti.',
+    shareFallbackTitle: 'Copia manuale del link',
+    shareFallbackHint:
+      'L’accesso agli appunti è bloccato dal browser. Seleziona e copia il link della stesa qui sotto (Ctrl+C o Cmd+C).',
+    shareInvalidNotice:
+      'Il link condiviso era incompleto o non valido: è stata ripristinata una stesa valida.',
+    dismissNoticeAria: 'Chiudi avviso',
     modifierPlaceholder: '+ Modificatore',
     modifierSelectAria: (position, cardTitle) =>
       `Scegli modificatore narrativo per Carta ${position} (${cardTitle})`,
@@ -147,6 +192,20 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     announceModifierApplied: (cardTitle, modifierLabel) =>
       `Modificatore "${modifierLabel}" applicato a ${cardTitle}.`,
     announceModifierCleared: (cardTitle) => `Modificatore rimosso da ${cardTitle}.`,
+    announceRevealed: (title, position) => `Carta ${position} rivelata: ${title}.`,
+    announceRevealedAll: (count) =>
+      count === 1
+        ? 'La carta coperta è stata rivelata.'
+        : `Tutte le ${count} carte coperte sono state rivelate.`,
+    announceDealFaceDownToggled: (enabled) =>
+      enabled
+        ? 'Modalità carte coperte attivata.'
+        : 'Modalità carte coperte disattivata.',
+    announceRedrawn: (position, title) => `Carta ${position} sostituita con ${title}.`,
+    announceReordered: (title, fromPosition, toPosition) =>
+      title
+        ? `${title} spostata dallo slot ${fromPosition} allo slot ${toPosition}.`
+        : `Carta coperta spostata dallo slot ${fromPosition} allo slot ${toPosition}.`,
   },
   en: {
     appTitle: 'Bookclub Tarot',
@@ -168,12 +227,32 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     emptyTableHint:
       'Tap the deck or choose a quick spread to reveal archetypes for your book discussion.',
     clickCardCue: 'View hints',
-    emptySlotCue: 'Awaiting a card',
+    emptySlotCue: 'Tap to draw',
+    emptySlotDrawAria: (position) =>
+      `Empty slot ${position}: activate to draw the next card`,
     cardAriaLabel: (position, numeral, title, modifierLabel) =>
       modifierLabel
         ? `Card ${position}: ${numeral} ${title}, modifier ${modifierLabel}. Activate to open description and book discussion hints.`
         : `Card ${position}: ${numeral} ${title}. Activate to open description and book discussion hints.`,
+    cardFaceDownAria: (position) => `Card ${position} face-down. Activate to reveal.`,
     emptySlotLabel: (position) => `Slot ${position} awaiting draw`,
+    dealFaceDownLabel: 'Deal face-down',
+    revealAllCta: 'Reveal All',
+    revealCardCue: 'Reveal',
+    redrawCardCta: 'Redraw',
+    redrawCardAria: (position, title) =>
+      `Replace Card ${position} (${title}) with a new card`,
+    redrawDetailCta: 'Redraw card',
+    moveCardLeftAria: (position) => `Move Card ${position} earlier`,
+    moveCardRightAria: (position) => `Move Card ${position} later`,
+    shareSpreadCta: 'Share Spread',
+    shareSuccessToast: 'Shareable spread link copied to clipboard.',
+    shareFallbackTitle: 'Copy shareable link manually',
+    shareFallbackHint:
+      'Clipboard access is blocked by your browser. Select and copy the spread link below (Ctrl+C or Cmd+C).',
+    shareInvalidNotice:
+      'The shared link was incomplete or invalid; a valid reading has been restored.',
+    dismissNoticeAria: 'Dismiss notice',
     modifierPlaceholder: '+ Modifier',
     modifierSelectAria: (position, cardTitle) =>
       `Choose narrative modifier for Card ${position} (${cardTitle})`,
@@ -221,6 +300,18 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     announceModifierApplied: (cardTitle, modifierLabel) =>
       `Applied "${modifierLabel}" modifier to ${cardTitle}.`,
     announceModifierCleared: (cardTitle) => `Removed modifier from ${cardTitle}.`,
+    announceRevealed: (title, position) => `Card ${position} revealed: ${title}.`,
+    announceRevealedAll: (count) =>
+      count === 1
+        ? 'The concealed card has been revealed.'
+        : `All ${count} concealed cards have been revealed.`,
+    announceDealFaceDownToggled: (enabled) =>
+      enabled ? 'Deal face-down mode enabled.' : 'Deal face-down mode disabled.',
+    announceRedrawn: (position, title) => `Card ${position} replaced with ${title}.`,
+    announceReordered: (title, fromPosition, toPosition) =>
+      title
+        ? `Moved ${title} from slot ${fromPosition} to slot ${toPosition}.`
+        : `Moved concealed card from slot ${fromPosition} to slot ${toPosition}.`,
   },
 };
 

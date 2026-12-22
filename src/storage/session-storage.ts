@@ -14,6 +14,8 @@ export interface RestoredSession {
   readonly locale: Locale;
   readonly drawnCardIds: CardId[];
   readonly modifiers: (ModifierId | null)[];
+  readonly revealed: boolean[];
+  readonly dealFaceDown: boolean;
 }
 
 const VALID_CARD_IDS = new Set<string>(CARD_IDS);
@@ -54,6 +56,14 @@ function parseModifiers(value: unknown, expectedLength: number): (ModifierId | n
   });
 }
 
+function parseRevealed(value: unknown, expectedLength: number): boolean[] {
+  if (!Array.isArray(value) || expectedLength === 0) {
+    return Array.from({ length: expectedLength }, () => true);
+  }
+
+  return Array.from({ length: expectedLength }, (_, idx) => value[idx] !== false);
+}
+
 function getDefaultStorage(): Storage | undefined {
   try {
     return typeof window !== 'undefined' ? window.localStorage : undefined;
@@ -65,7 +75,13 @@ function getDefaultStorage(): Storage | undefined {
 export function loadReadingSession(
   storage: Pick<Storage, 'getItem'> | undefined = getDefaultStorage(),
 ): RestoredSession {
-  const fallback: RestoredSession = { locale: 'it', drawnCardIds: [], modifiers: [] };
+  const fallback: RestoredSession = {
+    locale: 'it',
+    drawnCardIds: [],
+    modifiers: [],
+    revealed: [],
+    dealFaceDown: false,
+  };
   if (!storage) {
     return fallback;
   }
@@ -89,15 +105,28 @@ export function loadReadingSession(
     const locale: Locale = isLocale(record.locale) ? record.locale : 'it';
     const drawnCardIds = parseDrawnCardIds(record.drawnCardIds);
     const modifiers = parseModifiers(record.modifiers, drawnCardIds.length);
+    const revealed = parseRevealed(record.revealed, drawnCardIds.length);
+    const dealFaceDown = record.dealFaceDown === true;
 
-    return { locale, drawnCardIds, modifiers };
+    return { locale, drawnCardIds, modifiers, revealed, dealFaceDown };
   } catch {
     return fallback;
   }
 }
 
+export interface SaveReadingSessionInput {
+  readonly locale: ReadingState['locale'];
+  readonly drawn: readonly {
+    readonly position?: number;
+    readonly cardId: CardId;
+    readonly modifierId: ModifierId | null;
+    readonly revealed?: boolean;
+  }[];
+  readonly dealFaceDown?: boolean;
+}
+
 export function saveReadingSession(
-  state: Pick<ReadingState, 'locale' | 'drawn'>,
+  state: SaveReadingSessionInput,
   storage: Pick<Storage, 'setItem'> | undefined = getDefaultStorage(),
 ): boolean {
   if (!storage) {
@@ -109,6 +138,8 @@ export function saveReadingSession(
     locale: state.locale,
     drawnCardIds: state.drawn.map((slot) => slot.cardId),
     modifiers: state.drawn.map((slot) => slot.modifierId),
+    revealed: state.drawn.map((slot) => slot.revealed !== false),
+    dealFaceDown: state.dealFaceDown === true,
   };
 
   try {

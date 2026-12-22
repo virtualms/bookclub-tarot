@@ -17,6 +17,8 @@ export interface RestoredReadingInput {
   readonly locale?: Locale;
   readonly drawnCardIds?: readonly CardId[];
   readonly modifiers?: readonly (ModifierId | null)[];
+  readonly revealed?: readonly boolean[];
+  readonly dealFaceDown?: boolean;
 }
 
 const VALID_MODIFIER_IDS = new Set<ModifierId>(MODIFIER_IDS);
@@ -34,6 +36,7 @@ export function createInitialReadingState(
   rng?: RandomGenerator,
 ): ReadingState {
   const locale: Locale = restored?.locale === 'en' ? 'en' : 'it';
+  const dealFaceDown = restored?.dealFaceDown === true;
   const validIds = new Set<CardId>(CARD_IDS);
   const seen = new Set<CardId>();
   const drawn: DrawnSlot[] = [];
@@ -46,10 +49,12 @@ export function createInitialReadingState(
         const rawMod = restored.modifiers?.[i] ?? null;
         const modifierId =
           rawMod !== null && VALID_MODIFIER_IDS.has(rawMod) ? rawMod : null;
+        const revealed = restored.revealed?.[i] !== false;
         drawn.push({
           position: toSlotNumber(drawn.length),
           cardId: candidate,
           modifierId,
+          revealed,
         });
       }
     }
@@ -62,17 +67,32 @@ export function createInitialReadingState(
     locale,
     drawn,
     remainingPool,
+    discardedPool: [],
+    dealFaceDown,
     activeCardIndex: null,
     copyStatus: 'idle',
   };
 }
 
-export function drawNextCard(state: ReadingState): ReadingState {
-  if (state.drawn.length >= MAX_SPREAD_CARDS || state.remainingPool.length === 0) {
+export function drawNextCard(state: ReadingState, rng?: RandomGenerator): ReadingState {
+  if (state.drawn.length >= MAX_SPREAD_CARDS) {
     return state;
   }
 
-  const [nextId, ...rest] = state.remainingPool;
+  let pool = state.remainingPool;
+  let discarded = state.discardedPool;
+
+  if (pool.length === 0) {
+    const onTable = new Set(state.drawn.map((slot) => slot.cardId));
+    const recyclable = CARD_IDS.filter((id) => !onTable.has(id));
+    if (recyclable.length === 0) {
+      return state;
+    }
+    pool = shuffleItems(recyclable, rng);
+    discarded = [];
+  }
+
+  const [nextId, ...rest] = pool;
   if (!nextId) {
     return state;
   }
@@ -81,24 +101,30 @@ export function drawNextCard(state: ReadingState): ReadingState {
     position: toSlotNumber(state.drawn.length),
     cardId: nextId,
     modifierId: null,
+    revealed: !state.dealFaceDown,
   };
 
   return {
     ...state,
     drawn: [...state.drawn, nextSlot],
     remainingPool: rest,
+    discardedPool: discarded,
     copyStatus: 'idle',
   };
 }
 
-export function dealQuickSpread(state: ReadingState, count: SlotNumber): ReadingState {
+export function dealQuickSpread(
+  state: ReadingState,
+  count: SlotNumber,
+  rng?: RandomGenerator,
+): ReadingState {
   if (state.drawn.length > 0 || count < 1 || count > MAX_SPREAD_CARDS) {
     return state;
   }
 
   let next = state;
   for (let i = 0; i < count; i += 1) {
-    next = drawNextCard(next);
+    next = drawNextCard(next, rng);
   }
   return next;
 }
@@ -108,6 +134,8 @@ export function resetReading(state: ReadingState, rng?: RandomGenerator): Readin
     locale: state.locale,
     drawn: [],
     remainingPool: shuffleItems(CARD_IDS, rng),
+    discardedPool: [],
+    dealFaceDown: state.dealFaceDown,
     activeCardIndex: null,
     copyStatus: 'idle',
   };
@@ -123,8 +151,145 @@ export function setLocale(state: ReadingState, locale: Locale): ReadingState {
   };
 }
 
+export function setDealFaceDown(state: ReadingState, enabled: boolean): ReadingState {
+  if (state.dealFaceDown === enabled) {
+    return state;
+  }
+  return {
+    ...state,
+    dealFaceDown: enabled,
+  };
+}
+
+export function revealCard(state: ReadingState, index: number): ReadingState {
+  const target = state.drawn[index];
+  if (!target || target.revealed) {
+    return state;
+  }
+
+  const nextDrawn = state.drawn.map((slot, i) =>
+    i === index ? { ...slot, revealed: true } : slot,
+  );
+
+  return {
+    ...state,
+    drawn: nextDrawn,
+    copyStatus: 'idle',
+  };
+}
+
+export function revealAllCards(state: ReadingState): ReadingState {
+  const hasConcealed = state.drawn.some((slot) => !slot.revealed);
+  if (!hasConcealed) {
+    return state;
+  }
+
+  return {
+    ...state,
+    drawn: state.drawn.map((slot) =>
+      slot.revealed ? slot : { ...slot, revealed: true },
+    ),
+    copyStatus: 'idle',
+  };
+}
+
+export function redrawCard(
+  state: ReadingState,
+  index: number,
+  rng?: RandomGenerator,
+): ReadingState {
+  const target = state.drawn[index];
+  if (!target || !target.revealed) {
+    return state;
+  }
+
+  const replacedId = target.cardId;
+  let nextId: CardId | undefined;
+  let nextRemaining: readonly CardId[];
+  let nextDiscarded: readonly CardId[];
+
+  if (state.remainingPool.length > 0) {
+    const [picked, ...rest] = state.remainingPool;
+    nextId = picked;
+    nextRemaining = rest;
+    nextDiscarded = [...state.discardedPool, replacedId];
+  } else {
+    const tableIds = new Set(state.drawn.map((slot) => slot.cardId));
+    const recyclable = CARD_IDS.filter((id) => !tableIds.has(id) && id !== replacedId);
+    const shuffled = shuffleItems(recyclable, rng);
+    const [picked, ...rest] = shuffled;
+    nextId = picked;
+    nextRemaining = rest;
+    nextDiscarded = [replacedId];
+  }
+
+  if (!nextId) {
+    return state;
+  }
+
+  const nextDrawn = state.drawn.map((slot, i) =>
+    i === index ? { ...slot, cardId: nextId, revealed: true } : slot,
+  );
+
+  return {
+    ...state,
+    drawn: nextDrawn,
+    remainingPool: nextRemaining,
+    discardedPool: nextDiscarded,
+    copyStatus: 'idle',
+  };
+}
+
+export function reorderCards(
+  state: ReadingState,
+  fromIndex: number,
+  toIndex: number,
+): ReadingState {
+  const total = state.drawn.length;
+  if (
+    fromIndex < 0 ||
+    fromIndex >= total ||
+    toIndex < 0 ||
+    toIndex >= total ||
+    fromIndex === toIndex
+  ) {
+    return state;
+  }
+
+  const activeCardId =
+    state.activeCardIndex !== null
+      ? (state.drawn[state.activeCardIndex]?.cardId ?? null)
+      : null;
+
+  const mutable = [...state.drawn];
+  const [moved] = mutable.splice(fromIndex, 1);
+  if (!moved) {
+    return state;
+  }
+  mutable.splice(toIndex, 0, moved);
+
+  const nextDrawn = mutable.map((slot, i) => ({
+    ...slot,
+    position: toSlotNumber(i),
+  }));
+
+  const nextActiveIndex =
+    activeCardId !== null
+      ? nextDrawn.findIndex((slot) => slot.cardId === activeCardId)
+      : null;
+
+  return {
+    ...state,
+    drawn: nextDrawn,
+    activeCardIndex:
+      nextActiveIndex !== null && nextActiveIndex >= 0 ? nextActiveIndex : null,
+    copyStatus: 'idle',
+  };
+}
+
 export function openCardDetail(state: ReadingState, index: number): ReadingState {
-  if (index < 0 || index >= state.drawn.length) {
+  const target = state.drawn[index];
+  if (!target || !target.revealed) {
     return state;
   }
   if (state.activeCardIndex === index) {
@@ -137,12 +302,35 @@ export function openCardDetail(state: ReadingState, index: number): ReadingState
 }
 
 export function stepCardDetail(state: ReadingState, delta: -1 | 1): ReadingState {
-  const total = state.drawn.length;
-  if (state.activeCardIndex === null || total <= 1) {
+  if (state.activeCardIndex === null) {
     return state;
   }
 
-  const nextIndex = (state.activeCardIndex + delta + total) % total;
+  const revealedIndices: number[] = [];
+  state.drawn.forEach((slot, idx) => {
+    if (slot.revealed) {
+      revealedIndices.push(idx);
+    }
+  });
+
+  if (revealedIndices.length <= 1) {
+    return state;
+  }
+
+  const currentPos = revealedIndices.indexOf(state.activeCardIndex);
+  if (currentPos === -1) {
+    return {
+      ...state,
+      activeCardIndex: revealedIndices[0] ?? null,
+    };
+  }
+
+  const nextPos = (currentPos + delta + revealedIndices.length) % revealedIndices.length;
+  const nextIndex = revealedIndices[nextPos];
+  if (nextIndex === undefined) {
+    return state;
+  }
+
   return {
     ...state,
     activeCardIndex: nextIndex,

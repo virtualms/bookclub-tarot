@@ -32,9 +32,10 @@ export function CardArtworkLightbox({
 
   const cardIndex = state.activeCardIndex;
   const slot = cardIndex !== null ? state.drawn[cardIndex] : undefined;
-  const isOpen = open && cardIndex !== null && slot !== undefined;
+  const isOpen = open && cardIndex !== null && slot !== undefined && slot.revealed;
   const totalDrawn = state.drawn.length;
-  const showNav = totalDrawn > 1;
+  const revealedCount = state.drawn.filter((entry) => entry.revealed).length;
+  const showNav = revealedCount > 1;
 
   useEffect(() => {
     if (isOpen && !wasOpenRef.current) {

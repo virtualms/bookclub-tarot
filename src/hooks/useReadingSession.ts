@@ -11,12 +11,18 @@ import {
   drawNextCard,
   openCardDetail,
   randomizeCardModifier,
+  redrawCard,
+  reorderCards,
   resetReading,
+  revealAllCards,
+  revealCard,
   setCardModifier,
   setCopyStatus,
+  setDealFaceDown,
   setLocale,
   stepCardDetail,
 } from '../domain/reading';
+import { SHARE_HASH_PREFIX, buildShareUrl, decodeShareHash } from '../domain/share-url';
 import type { RandomGenerator } from '../domain/shuffle';
 import type {
   CardId,
@@ -34,21 +40,36 @@ export interface LiveAnnouncement {
   readonly message: string;
 }
 
+export type ShareStatus = 'idle' | 'copied' | 'fallback';
+export type ShareNotice = 'invalid-link' | null;
+
 export interface UseReadingSessionOptions {
   readonly storage?: Pick<Storage, 'getItem' | 'setItem'>;
   readonly rng?: RandomGenerator;
   readonly copyFn?: (text: string) => Promise<boolean>;
+  readonly shareHash?: string;
+  readonly baseHref?: string;
 }
 
 export interface UseReadingSessionResult {
   readonly state: ReadingState;
   readonly isArtworkZoomed: boolean;
   readonly dealBatch: ReadonlyMap<CardId, number>;
+  readonly revealBatch: ReadonlyMap<CardId, number>;
   readonly detailNavDirection: -1 | 0 | 1;
+  readonly shuffleVersion: number;
+  readonly shareStatus: ShareStatus;
+  readonly shareNotice: ShareNotice;
   readonly fallbackGuideText: string;
+  readonly fallbackShareText: string;
   readonly announcement: LiveAnnouncement;
   readonly drawOne: () => void;
   readonly quickDeal: (count: SlotNumber) => void;
+  readonly toggleDealFaceDown: () => void;
+  readonly revealOne: (index: number) => void;
+  readonly revealAll: () => void;
+  readonly redrawOne: (index: number) => void;
+  readonly reorderCard: (fromIndex: number, toIndex: number) => void;
   readonly setModifier: (index: number, modifierId: ModifierId | null) => void;
   readonly randomizeModifier: (index: number) => void;
   readonly openCard: (index: number) => void;
@@ -59,20 +80,46 @@ export interface UseReadingSessionResult {
   readonly reset: () => void;
   readonly changeLocale: (locale: Locale) => void;
   readonly copyGuide: () => Promise<void>;
+  readonly shareSpread: () => Promise<void>;
   readonly closeFallback: () => void;
+  readonly closeShareFallback: () => void;
+  readonly dismissShareNotice: () => void;
 }
 
 interface SessionReducerState {
   readonly reading: ReadingState;
   readonly isArtworkZoomed: boolean;
   readonly dealBatch: ReadonlyMap<CardId, number>;
+  readonly revealBatch: ReadonlyMap<CardId, number>;
   readonly detailNavDirection: -1 | 0 | 1;
+  readonly shuffleVersion: number;
+  readonly shareStatus: ShareStatus;
+  readonly shareNotice: ShareNotice;
+  readonly hydratedFromShare: boolean;
+  readonly mutationVersion: number;
   readonly announcement: LiveAnnouncement;
 }
 
 type SessionAction =
-  | { readonly type: 'DRAW_ONE' }
-  | { readonly type: 'QUICK_DEAL'; readonly count: SlotNumber }
+  | { readonly type: 'DRAW_ONE'; readonly rng?: RandomGenerator }
+  | {
+      readonly type: 'QUICK_DEAL';
+      readonly count: SlotNumber;
+      readonly rng?: RandomGenerator;
+    }
+  | { readonly type: 'TOGGLE_DEAL_FACE_DOWN' }
+  | { readonly type: 'REVEAL_CARD'; readonly index: number }
+  | { readonly type: 'REVEAL_ALL' }
+  | {
+      readonly type: 'REDRAW_CARD';
+      readonly index: number;
+      readonly rng?: RandomGenerator;
+    }
+  | {
+      readonly type: 'REORDER_CARD';
+      readonly fromIndex: number;
+      readonly toIndex: number;
+    }
   | {
       readonly type: 'SET_MODIFIER';
       readonly index: number;
@@ -89,27 +136,97 @@ type SessionAction =
   | { readonly type: 'OPEN_ARTWORK_ZOOM' }
   | { readonly type: 'CLOSE_ARTWORK_ZOOM' }
   | { readonly type: 'RESET'; readonly rng?: RandomGenerator }
+  | {
+      readonly type: 'HYDRATE_FROM_SHARE';
+      readonly rawHash: string;
+      readonly rng?: RandomGenerator;
+    }
   | { readonly type: 'SET_LOCALE'; readonly locale: Locale }
   | {
       readonly type: 'SET_COPY_STATUS';
       readonly status: CopyStatus;
       readonly message?: string;
-    };
+    }
+  | {
+      readonly type: 'SET_SHARE_STATUS';
+      readonly status: ShareStatus;
+      readonly message?: string;
+    }
+  | { readonly type: 'DISMISS_SHARE_NOTICE' };
 
 function nextAnnouncement(prev: LiveAnnouncement, message: string): LiveAnnouncement {
   return { id: prev.id + 1, message };
 }
 
+function getDefaultShareHash(): string {
+  if (typeof window === 'undefined') {
+    return '';
+  }
+  return window.location.hash;
+}
+
+function getDefaultBaseHref(): string {
+  if (typeof window === 'undefined') {
+    return 'http://localhost/';
+  }
+  return window.location.href;
+}
+
 function createInitialSessionState(
   storage?: Pick<Storage, 'getItem' | 'setItem'>,
   rng?: RandomGenerator,
+  shareHash?: string,
 ): SessionReducerState {
+  const incomingHash = shareHash !== undefined ? shareHash : getDefaultShareHash();
+  const decoded = decodeShareHash(incomingHash);
+
+  if (decoded.kind === 'ok' || decoded.kind === 'partial') {
+    return {
+      reading: createInitialReadingState(decoded.payload, rng),
+      isArtworkZoomed: false,
+      dealBatch: new Map(),
+      revealBatch: new Map(),
+      detailNavDirection: 0,
+      shuffleVersion: 0,
+      shareStatus: 'idle',
+      shareNotice: decoded.kind === 'partial' ? 'invalid-link' : null,
+      hydratedFromShare: true,
+      mutationVersion: 0,
+      announcement: { id: 0, message: '' },
+    };
+  }
+
   const restored = loadReadingSession(storage);
+  if (decoded.kind === 'invalid') {
+    return {
+      reading: createInitialReadingState(
+        { locale: restored.locale, dealFaceDown: restored.dealFaceDown },
+        rng,
+      ),
+      isArtworkZoomed: false,
+      dealBatch: new Map(),
+      revealBatch: new Map(),
+      detailNavDirection: 0,
+      shuffleVersion: 0,
+      shareStatus: 'idle',
+      shareNotice: 'invalid-link',
+      hydratedFromShare: true,
+      mutationVersion: 0,
+      announcement: { id: 0, message: '' },
+    };
+  }
+
   return {
     reading: createInitialReadingState(restored, rng),
     isArtworkZoomed: false,
     dealBatch: new Map(),
+    revealBatch: new Map(),
     detailNavDirection: 0,
+    shuffleVersion: 0,
+    shareStatus: 'idle',
+    shareNotice: null,
+    hydratedFromShare: false,
+    mutationVersion: 0,
     announcement: { id: 0, message: '' },
   };
 }
@@ -123,7 +240,7 @@ function sessionReducer(
 
   switch (action.type) {
     case 'DRAW_ONE': {
-      const nextReading = drawNextCard(reading);
+      const nextReading = drawNextCard(reading, action.rng);
       if (nextReading === reading) {
         return {
           ...current,
@@ -137,12 +254,13 @@ function sessionReducer(
 
       if (newlyDrawn) {
         nextDealBatch.set(newlyDrawn.cardId, 0);
-        const card = getCardById(newlyDrawn.cardId);
-        const drawnMsg = copy.announceDrawn(
-          card.title[nextReading.locale],
-          nextReading.drawn.length,
-          MAX_SPREAD_CARDS,
-        );
+        const drawnMsg = newlyDrawn.revealed
+          ? copy.announceDrawn(
+              getCardById(newlyDrawn.cardId).title[nextReading.locale],
+              nextReading.drawn.length,
+              MAX_SPREAD_CARDS,
+            )
+          : copy.cardFaceDownAria(newlyDrawn.position);
         message =
           nextReading.drawn.length >= MAX_SPREAD_CARDS
             ? `${drawnMsg} ${copy.announceLimitReached}`
@@ -153,6 +271,10 @@ function sessionReducer(
         ...current,
         reading: nextReading,
         dealBatch: nextDealBatch,
+        revealBatch: new Map(),
+        shareStatus: 'idle',
+        shareNotice: null,
+        mutationVersion: current.mutationVersion + 1,
         announcement: message
           ? nextAnnouncement(current.announcement, message)
           : current.announcement,
@@ -160,7 +282,7 @@ function sessionReducer(
     }
 
     case 'QUICK_DEAL': {
-      const nextReading = dealQuickSpread(reading, action.count);
+      const nextReading = dealQuickSpread(reading, action.count, action.rng);
       if (nextReading === reading) {
         return current;
       }
@@ -174,9 +296,146 @@ function sessionReducer(
         ...current,
         reading: nextReading,
         dealBatch: nextDealBatch,
+        revealBatch: new Map(),
+        shareStatus: 'idle',
+        shareNotice: null,
+        mutationVersion: current.mutationVersion + 1,
         announcement: nextAnnouncement(
           current.announcement,
           copy.announceDealt(nextReading.drawn.length, MAX_SPREAD_CARDS),
+        ),
+      };
+    }
+
+    case 'TOGGLE_DEAL_FACE_DOWN': {
+      const nextEnabled = !reading.dealFaceDown;
+      const nextReading = setDealFaceDown(reading, nextEnabled);
+      return {
+        ...current,
+        reading: nextReading,
+        shareNotice: null,
+        mutationVersion: current.mutationVersion + 1,
+        announcement: nextAnnouncement(
+          current.announcement,
+          copy.announceDealFaceDownToggled(nextEnabled),
+        ),
+      };
+    }
+
+    case 'REVEAL_CARD': {
+      const nextReading = revealCard(reading, action.index);
+      if (nextReading === reading) {
+        return current;
+      }
+
+      const revealedSlot = nextReading.drawn[action.index];
+      const nextRevealBatch = new Map<CardId, number>();
+      let announcement = current.announcement;
+
+      if (revealedSlot) {
+        nextRevealBatch.set(revealedSlot.cardId, 0);
+        const card = getCardById(revealedSlot.cardId);
+        announcement = nextAnnouncement(
+          current.announcement,
+          copy.announceRevealed(card.title[nextReading.locale], revealedSlot.position),
+        );
+      }
+
+      return {
+        ...current,
+        reading: nextReading,
+        dealBatch: new Map(),
+        revealBatch: nextRevealBatch,
+        shareStatus: 'idle',
+        shareNotice: null,
+        mutationVersion: current.mutationVersion + 1,
+        announcement,
+      };
+    }
+
+    case 'REVEAL_ALL': {
+      const concealedIds = reading.drawn
+        .filter((slot) => !slot.revealed)
+        .map((slot) => slot.cardId);
+      if (concealedIds.length === 0) {
+        return current;
+      }
+
+      const nextReading = revealAllCards(reading);
+      const nextRevealBatch = new Map<CardId, number>();
+      concealedIds.forEach((id, order) => {
+        nextRevealBatch.set(id, order);
+      });
+
+      return {
+        ...current,
+        reading: nextReading,
+        dealBatch: new Map(),
+        revealBatch: nextRevealBatch,
+        shareStatus: 'idle',
+        shareNotice: null,
+        mutationVersion: current.mutationVersion + 1,
+        announcement: nextAnnouncement(
+          current.announcement,
+          copy.announceRevealedAll(concealedIds.length),
+        ),
+      };
+    }
+
+    case 'REDRAW_CARD': {
+      const nextReading = redrawCard(reading, action.index, action.rng);
+      if (nextReading === reading) {
+        return current;
+      }
+
+      const replacedSlot = nextReading.drawn[action.index];
+      const nextDealBatch = new Map<CardId, number>();
+      let announcement = current.announcement;
+
+      if (replacedSlot) {
+        nextDealBatch.set(replacedSlot.cardId, 0);
+        const card = getCardById(replacedSlot.cardId);
+        announcement = nextAnnouncement(
+          current.announcement,
+          copy.announceRedrawn(replacedSlot.position, card.title[nextReading.locale]),
+        );
+      }
+
+      return {
+        ...current,
+        reading: nextReading,
+        dealBatch: nextDealBatch,
+        revealBatch: new Map(),
+        detailNavDirection: 0,
+        shareStatus: 'idle',
+        shareNotice: null,
+        mutationVersion: current.mutationVersion + 1,
+        announcement,
+      };
+    }
+
+    case 'REORDER_CARD': {
+      const movedBefore = reading.drawn[action.fromIndex];
+      const nextReading = reorderCards(reading, action.fromIndex, action.toIndex);
+      if (nextReading === reading || !movedBefore) {
+        return current;
+      }
+
+      const title = movedBefore.revealed
+        ? getCardById(movedBefore.cardId).title[nextReading.locale]
+        : null;
+
+      return {
+        ...current,
+        reading: nextReading,
+        dealBatch: new Map(),
+        revealBatch: new Map(),
+        shareStatus: 'idle',
+        shareNotice: null,
+        mutationVersion: current.mutationVersion + 1,
+        announcement: nextAnnouncement(
+          current.announcement,
+          copy.announceReordered(title, action.fromIndex + 1, action.toIndex + 1),
         ),
       };
     }
@@ -211,6 +470,9 @@ function sessionReducer(
       return {
         ...current,
         reading: nextReading,
+        shareStatus: 'idle',
+        shareNotice: null,
+        mutationVersion: current.mutationVersion + 1,
         announcement,
       };
     }
@@ -238,6 +500,9 @@ function sessionReducer(
       return {
         ...current,
         reading: nextReading,
+        shareStatus: 'idle',
+        shareNotice: null,
+        mutationVersion: current.mutationVersion + 1,
         announcement,
       };
     }
@@ -299,7 +564,7 @@ function sessionReducer(
         reading.activeCardIndex !== null
           ? reading.drawn[reading.activeCardIndex]
           : undefined;
-      if (!slot || current.isArtworkZoomed) {
+      if (!slot || !slot.revealed || current.isArtworkZoomed) {
         return current;
       }
       const card = getCardById(slot.cardId);
@@ -330,8 +595,51 @@ function sessionReducer(
         reading: nextReading,
         isArtworkZoomed: false,
         dealBatch: new Map(),
+        revealBatch: new Map(),
         detailNavDirection: 0,
+        shuffleVersion: current.shuffleVersion + 1,
+        shareStatus: 'idle',
+        shareNotice: null,
+        hydratedFromShare: current.hydratedFromShare,
+        mutationVersion: current.mutationVersion + 1,
         announcement: nextAnnouncement(current.announcement, copy.announceReset),
+      };
+    }
+
+    case 'HYDRATE_FROM_SHARE': {
+      const decoded = decodeShareHash(action.rawHash);
+      if (decoded.kind === 'none') {
+        return current;
+      }
+
+      if (decoded.kind === 'ok' || decoded.kind === 'partial') {
+        const nextReading = createInitialReadingState(decoded.payload, action.rng);
+        return {
+          ...current,
+          reading: nextReading,
+          isArtworkZoomed: false,
+          dealBatch: new Map(),
+          revealBatch: new Map(),
+          detailNavDirection: 0,
+          shareStatus: 'idle',
+          shareNotice: decoded.kind === 'partial' ? 'invalid-link' : null,
+          hydratedFromShare: true,
+        };
+      }
+
+      return {
+        ...current,
+        reading: createInitialReadingState(
+          { locale: reading.locale, dealFaceDown: reading.dealFaceDown },
+          action.rng,
+        ),
+        isArtworkZoomed: false,
+        dealBatch: new Map(),
+        revealBatch: new Map(),
+        detailNavDirection: 0,
+        shareStatus: 'idle',
+        shareNotice: 'invalid-link',
+        hydratedFromShare: true,
       };
     }
 
@@ -343,6 +651,8 @@ function sessionReducer(
       return {
         ...current,
         reading: nextReading,
+        shareStatus: 'idle',
+        mutationVersion: current.mutationVersion + 1,
       };
     }
 
@@ -351,45 +661,137 @@ function sessionReducer(
       return {
         ...current,
         reading: nextReading,
+        shareStatus: action.status === 'idle' ? current.shareStatus : 'idle',
         announcement: action.message
           ? nextAnnouncement(current.announcement, action.message)
           : current.announcement,
+      };
+    }
+
+    case 'SET_SHARE_STATUS': {
+      const nextReading =
+        action.status === 'idle' ? reading : setCopyStatus(reading, 'idle');
+      return {
+        ...current,
+        reading: nextReading,
+        shareStatus: action.status,
+        announcement: action.message
+          ? nextAnnouncement(current.announcement, action.message)
+          : current.announcement,
+      };
+    }
+
+    case 'DISMISS_SHARE_NOTICE': {
+      if (current.shareNotice === null) {
+        return current;
+      }
+      return {
+        ...current,
+        shareNotice: null,
       };
     }
   }
 }
 
 /**
- * Stateful React hook mediating Bookclub Tarot domain reducers, local session
- * persistence, card deal animation batching, and screen-reader announcements.
+ * Stateful React hook mediating Bookclub Tarot domain reducers, shareable URL
+ * hydration/cleanup, local session persistence, card motion batches, and
+ * screen-reader announcements.
  */
 export function useReadingSession(
   options: UseReadingSessionOptions = {},
 ): UseReadingSessionResult {
-  const { storage, rng, copyFn = copyTextToClipboard } = options;
+  const { storage, rng, copyFn = copyTextToClipboard, shareHash, baseHref } = options;
 
   const [session, dispatch] = useReducer(sessionReducer, undefined, () =>
-    createInitialSessionState(storage, rng),
+    createInitialSessionState(storage, rng, shareHash),
   );
 
   const stateRef = useRef(session.reading);
   stateRef.current = session.reading;
 
+  // Persist immediately when hydrated from an incoming shareable URL, and on every subsequent mutation.
   const hasMountedRef = useRef(false);
   useEffect(() => {
     if (!hasMountedRef.current) {
       hasMountedRef.current = true;
+      if (session.hydratedFromShare) {
+        saveReadingSession(session.reading, storage);
+      }
       return;
     }
+
     saveReadingSession(session.reading, storage);
-  }, [session.reading.locale, session.reading.drawn, storage, session.reading]);
+  }, [
+    session.reading.locale,
+    session.reading.drawn,
+    session.reading.dealFaceDown,
+    session.hydratedFromShare,
+    storage,
+    session.reading,
+  ]);
+
+  // Clear any incoming #r= share hash via replaceState on the first user edit so reload preserves edits and Back history stays clean.
+  useEffect(() => {
+    if (session.mutationVersion === 0 || typeof window === 'undefined') {
+      return;
+    }
+    if (window.location.hash.startsWith(SHARE_HASH_PREFIX)) {
+      const cleanUrl = `${window.location.pathname}${window.location.search}`;
+      window.history.replaceState(null, '', cleanUrl);
+    }
+  }, [session.mutationVersion]);
+
+  // Hydrate when the user navigates to a new #r=... shareable link in an already-open tab.
+  useEffect(() => {
+    if (shareHash !== undefined || typeof window === 'undefined') {
+      return;
+    }
+    const handleHashChange = () => {
+      dispatch({
+        type: 'HYDRATE_FROM_SHARE',
+        rawHash: window.location.hash,
+        rng,
+      });
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => {
+      window.removeEventListener('hashchange', handleHashChange);
+    };
+  }, [rng, shareHash]);
 
   const drawOne = useCallback(() => {
-    dispatch({ type: 'DRAW_ONE' });
+    dispatch({ type: 'DRAW_ONE', rng });
+  }, [rng]);
+
+  const quickDeal = useCallback(
+    (count: SlotNumber) => {
+      dispatch({ type: 'QUICK_DEAL', count, rng });
+    },
+    [rng],
+  );
+
+  const toggleDealFaceDown = useCallback(() => {
+    dispatch({ type: 'TOGGLE_DEAL_FACE_DOWN' });
   }, []);
 
-  const quickDeal = useCallback((count: SlotNumber) => {
-    dispatch({ type: 'QUICK_DEAL', count });
+  const revealOne = useCallback((index: number) => {
+    dispatch({ type: 'REVEAL_CARD', index });
+  }, []);
+
+  const revealAll = useCallback(() => {
+    dispatch({ type: 'REVEAL_ALL' });
+  }, []);
+
+  const redrawOne = useCallback(
+    (index: number) => {
+      dispatch({ type: 'REDRAW_CARD', index, rng });
+    },
+    [rng],
+  );
+
+  const reorderCard = useCallback((fromIndex: number, toIndex: number) => {
+    dispatch({ type: 'REORDER_CARD', fromIndex, toIndex });
   }, []);
 
   const setModifier = useCallback((index: number, modifierId: ModifierId | null) => {
@@ -433,9 +835,11 @@ export function useReadingSession(
 
   const copyGuide = useCallback(async () => {
     const latest = stateRef.current;
-    if (latest.drawn.length === 0) return;
+    if (!latest.drawn.some((slot) => slot.revealed)) return;
 
     const formatted = formatDiscussionGuide(latest, TAROT_DECK, NARRATIVE_MODIFIERS);
+    if (!formatted) return;
+
     const ok = await copyFn(formatted);
     const copy = getUiCopy(stateRef.current.locale);
 
@@ -454,8 +858,39 @@ export function useReadingSession(
     }
   }, [copyFn]);
 
+  const shareSpread = useCallback(async () => {
+    const latest = stateRef.current;
+    if (latest.drawn.length === 0) return;
+
+    const shareUrl = buildShareUrl(baseHref ?? getDefaultBaseHref(), latest);
+    const ok = await copyFn(shareUrl);
+    const copy = getUiCopy(stateRef.current.locale);
+
+    if (ok) {
+      dispatch({
+        type: 'SET_SHARE_STATUS',
+        status: 'copied',
+        message: copy.shareSuccessToast,
+      });
+    } else {
+      dispatch({
+        type: 'SET_SHARE_STATUS',
+        status: 'fallback',
+        message: copy.shareFallbackHint,
+      });
+    }
+  }, [baseHref, copyFn]);
+
   const closeFallback = useCallback(() => {
     dispatch({ type: 'SET_COPY_STATUS', status: 'idle' });
+  }, []);
+
+  const closeShareFallback = useCallback(() => {
+    dispatch({ type: 'SET_SHARE_STATUS', status: 'idle' });
+  }, []);
+
+  const dismissShareNotice = useCallback(() => {
+    dispatch({ type: 'DISMISS_SHARE_NOTICE' });
   }, []);
 
   const fallbackGuideText = useMemo(() => {
@@ -465,15 +900,32 @@ export function useReadingSession(
     return formatDiscussionGuide(session.reading, TAROT_DECK, NARRATIVE_MODIFIERS);
   }, [session.reading]);
 
+  const fallbackShareText = useMemo(() => {
+    if (session.shareStatus !== 'fallback' || session.reading.drawn.length === 0) {
+      return '';
+    }
+    return buildShareUrl(baseHref ?? getDefaultBaseHref(), session.reading);
+  }, [baseHref, session.reading, session.shareStatus]);
+
   return {
     state: session.reading,
     isArtworkZoomed: session.isArtworkZoomed,
     dealBatch: session.dealBatch,
+    revealBatch: session.revealBatch,
     detailNavDirection: session.detailNavDirection,
+    shuffleVersion: session.shuffleVersion,
+    shareStatus: session.shareStatus,
+    shareNotice: session.shareNotice,
     fallbackGuideText,
+    fallbackShareText,
     announcement: session.announcement,
     drawOne,
     quickDeal,
+    toggleDealFaceDown,
+    revealOne,
+    revealAll,
+    redrawOne,
+    reorderCard,
     setModifier,
     randomizeModifier,
     openCard,
@@ -484,6 +936,9 @@ export function useReadingSession(
     reset,
     changeLocale,
     copyGuide,
+    shareSpread,
     closeFallback,
+    closeShareFallback,
+    dismissShareNotice,
   };
 }

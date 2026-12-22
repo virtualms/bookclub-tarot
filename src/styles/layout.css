@@ -132,23 +132,22 @@
   transition: transform 220ms var(--ease-luxury);
 }
 
-.deck-stack-btn::before,
-.deck-stack-btn::after {
-  content: '';
+.deck-stack-layer {
   position: absolute;
   inset: 0;
   border-radius: 12px;
   border: 1px solid var(--gold-hairline);
   background: var(--surface-card);
   pointer-events: none;
+  will-change: transform;
 }
 
-.deck-stack-btn::before {
+.deck-stack-layer--left {
   transform: translate(-6px, 5px) rotate(-3deg);
   opacity: 0.65;
 }
 
-.deck-stack-btn::after {
+.deck-stack-layer--right {
   transform: translate(5px, 3px) rotate(2.5deg);
   opacity: 0.78;
 }
@@ -203,6 +202,75 @@
   letter-spacing: 0.08em;
   color: var(--gold-bright);
   text-transform: uppercase;
+}
+
+/* Deal Face-Down Switch */
+.face-down-switch {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 36px;
+  padding: 0.35rem 0.85rem 0.35rem 0.55rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--gold-hairline);
+  background: rgb(18 26 50 / 0.82);
+  color: var(--text-silver);
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-luxury),
+    background-color var(--duration-fast) var(--ease-luxury),
+    color var(--duration-fast) var(--ease-luxury);
+}
+
+.face-down-switch:hover {
+  border-color: var(--gold-border);
+  color: var(--text-ivory);
+}
+
+.face-down-switch--active {
+  border-color: var(--gold-bright);
+  background: rgb(214 177 94 / 0.2);
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+
+.face-down-switch__track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 32px;
+  height: 18px;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: rgb(10 15 31 / 0.9);
+  border: 1px solid rgb(206 201 220 / 0.35);
+  transition:
+    background-color var(--duration-fast) var(--ease-luxury),
+    border-color var(--duration-fast) var(--ease-luxury);
+}
+
+.face-down-switch--active .face-down-switch__track {
+  background: rgb(214 177 94 / 0.35);
+  border-color: var(--gold-bright);
+}
+
+.face-down-switch__thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text-silver);
+  transition:
+    transform var(--duration-fast) var(--ease-luxury),
+    background-color var(--duration-fast) var(--ease-luxury);
+}
+
+.face-down-switch--active .face-down-switch__thumb {
+  transform: translateX(14px);
+  background: var(--gold-bright);
 }
 
 .deck-hint-text {
@@ -319,7 +387,7 @@
   border-color: var(--gold-bright);
 }
 
-/* Copy Confirmation Banner */
+/* Copy & Share Confirmation / Recovery Banners */
 .status-banner {
   margin: 0;
   padding: 0.55rem 0.95rem;
@@ -330,6 +398,39 @@
   font-size: 0.9rem;
   font-weight: 500;
   width: fit-content;
+}
+
+.status-banner--warning {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  border-color: var(--status-warning-border);
+  background: var(--status-warning-bg);
+  color: var(--status-warning-text);
+}
+
+.status-banner__dismiss {
+  appearance: none;
+  border: 1px solid rgb(236 210 139 / 0.45);
+  background: rgb(10 15 31 / 0.45);
+  color: var(--status-warning-text);
+  border-radius: var(--radius-pill);
+  min-width: 28px;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color var(--duration-fast) var(--ease-luxury),
+    border-color var(--duration-fast) var(--ease-luxury);
+}
+
+.status-banner__dismiss:hover {
+  background: rgb(10 15 31 / 0.78);
+  border-color: var(--gold-bright);
 }
 
 /* Spread Grid */
@@ -353,6 +454,20 @@
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
+  border-radius: 16px;
+  transition:
+    opacity var(--duration-fast) var(--ease-luxury),
+    box-shadow var(--duration-fast) var(--ease-luxury);
+}
+
+.spread-slot--dragging {
+  opacity: 0.55;
+}
+
+.spread-slot--drop-target {
+  box-shadow:
+    0 0 0 2px var(--gold-bright),
+    0 0 24px var(--gold-glow);
 }
 
 .slot-header {
@@ -374,11 +489,12 @@
   text-shadow: 0 2px 12px rgb(236 210 139 / 0.2);
 }
 
-.empty-slot-placeholder {
+.empty-slot-btn {
+  appearance: none;
   width: 100%;
   aspect-ratio: 5 / 8;
   border-radius: 14px;
-  border: 1.5px dashed rgb(214 177 94 / 0.28);
+  border: 1.5px dashed rgb(214 177 94 / 0.34);
   background: var(--surface-slot);
   display: flex;
   flex-direction: column;
@@ -386,19 +502,100 @@
   justify-content: center;
   gap: var(--space-2);
   padding: var(--space-3);
-  color: var(--text-muted);
+  color: var(--text-silver);
+  font-family: var(--font-body);
   text-align: center;
+  cursor: pointer;
+  transition:
+    transform var(--duration-fast) var(--ease-luxury),
+    border-color var(--duration-fast) var(--ease-luxury),
+    background-color var(--duration-fast) var(--ease-luxury),
+    box-shadow var(--duration-fast) var(--ease-luxury),
+    color var(--duration-fast) var(--ease-luxury);
+}
+
+.empty-slot-btn:hover,
+.empty-slot-btn:focus-visible {
+  transform: translateY(-3px);
+  border-style: solid;
+  border-color: var(--gold-border);
+  background: rgb(25 36 68 / 0.78);
+  color: var(--text-ivory);
+  box-shadow:
+    0 14px 32px rgb(2 4 12 / 0.5),
+    0 0 20px var(--gold-glow);
+}
+
+.empty-slot-btn:active {
+  transform: translateY(-1px);
 }
 
 .empty-slot-star {
-  font-size: 1.3rem;
-  color: rgb(214 177 94 / 0.48);
+  font-size: 1.4rem;
+  color: var(--gold-border);
+  transition: transform var(--duration-fast) var(--ease-luxury);
+}
+
+.empty-slot-btn:hover .empty-slot-star,
+.empty-slot-btn:focus-visible .empty-slot-star {
+  transform: scale(1.12);
+  color: var(--gold-bright);
 }
 
 .empty-slot-cue {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
+  font-weight: 500;
   line-height: 1.4;
+}
+
+/* Per-Slot Reorder & Redraw Controls */
+.slot-actions-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin-top: 0.1rem;
+}
+
+.slot-tool-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgb(206 201 220 / 0.25);
+  background: rgb(14 21 43 / 0.86);
+  color: var(--text-silver);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-luxury),
+    background-color var(--duration-fast) var(--ease-luxury),
+    color var(--duration-fast) var(--ease-luxury);
+}
+
+.slot-tool-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.slot-tool-btn:hover:not(:disabled) {
+  border-color: var(--gold-border);
+  background: var(--surface-pill-hover);
+  color: var(--text-ivory);
+}
+
+.slot-tool-btn--redraw {
+  flex: 1 1 auto;
+  border-color: var(--gold-hairline);
+  color: var(--gold-bright);
 }
 
 /* Optional Per-Card Narrative Modifier Bar */
@@ -539,6 +736,17 @@
     font-size: 0.92rem;
   }
 
+  .face-down-switch {
+    min-height: 44px;
+    padding: 0.4rem 0.85rem 0.4rem 0.6rem;
+    font-size: 0.82rem;
+  }
+
+  .status-banner__dismiss {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   .deck-hint-text {
     font-size: 0.86rem;
     line-height: 1.4;
@@ -611,6 +819,42 @@
   .modifier-random-btn {
     min-width: 44px;
     min-height: 44px;
+  }
+
+  .slot-tool-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.35rem 0.4rem;
+    font-size: 0.86rem;
+  }
+
+  .slot-tool-btn__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-stack-layer {
+    will-change: auto;
+  }
+
+  .empty-slot-btn:hover,
+  .empty-slot-btn:focus-visible,
+  .empty-slot-btn:active {
+    transform: none;
+  }
+
+  .empty-slot-btn:hover .empty-slot-star,
+  .empty-slot-btn:focus-visible .empty-slot-star {
+    transform: none;
   }
 }
 

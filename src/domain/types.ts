@@ -73,6 +73,7 @@ export interface DrawnSlot {
   readonly position: SlotNumber;
   readonly cardId: CardId;
   readonly modifierId: ModifierId | null;
+  readonly revealed: boolean;
 }
 
 export type CopyStatus = 'idle' | 'copied' | 'fallback';
@@ -81,6 +82,8 @@ export interface ReadingState {
   readonly locale: Locale;
   readonly drawn: readonly DrawnSlot[];
   readonly remainingPool: readonly CardId[];
+  readonly discardedPool: readonly CardId[];
+  readonly dealFaceDown: boolean;
   readonly activeCardIndex: number | null;
   readonly copyStatus: CopyStatus;
 }
@@ -90,4 +93,6 @@ export interface PersistedReadingV1 {
   readonly locale: Locale;
   readonly drawnCardIds: readonly CardId[];
   readonly modifiers?: readonly (ModifierId | null)[];
+  readonly revealed?: readonly boolean[];
+  readonly dealFaceDown?: boolean;
 }

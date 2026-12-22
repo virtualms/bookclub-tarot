@@ -7,7 +7,8 @@ export function formatDiscussionGuide(
   deck: readonly TarotCard[],
   modifiers: readonly NarrativeModifier[],
 ): string {
-  if (state.drawn.length === 0) {
+  const revealedSlots = state.drawn.filter((slot) => slot.revealed);
+  if (revealedSlots.length === 0) {
     return '';
   }
 
@@ -16,9 +17,9 @@ export function formatDiscussionGuide(
   const deckMap = new Map(deck.map((card) => [card.id, card]));
   const modifierMap = new Map(modifiers.map((mod) => [mod.id, mod]));
 
-  const sections: string[] = [copy.guideHeader(state.drawn.length, MAX_SPREAD_CARDS)];
+  const sections: string[] = [copy.guideHeader(revealedSlots.length, MAX_SPREAD_CARDS)];
 
-  for (const slot of state.drawn) {
+  for (const slot of revealedSlots) {
     const card = deckMap.get(slot.cardId);
     if (!card) {
       continue;

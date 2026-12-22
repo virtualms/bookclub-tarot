@@ -74,4 +74,29 @@ describe('Integration — Automated Accessibility (axe-core, FR-007, SC-002)', (
     });
     await expectNoA11yViolations(container);
   });
+
+  it('passes axe-core checks for concealed cards, slot controls, invalid-link banner, and share fallback dialog in IT and EN', async () => {
+    const { container } = render(
+      <BookclubTarotApp
+        storage={createMemoryStorage()}
+        copyFn={vi.fn().mockResolvedValue(false)}
+        shareHash="#r=1.it.00:s,09h,99"
+      />,
+    );
+
+    // Table with mixed revealed + face-down cards, slot action bars, and invalid-link warning banner
+    await expectNoA11yViolations(container);
+
+    // Switch to English and open Share fallback modal
+    fireEvent.click(
+      container.querySelector('[data-action="set-locale"][data-locale="en"]')!,
+    );
+    fireEvent.click(container.querySelector('[data-action="share-spread"]')!);
+    await waitFor(() => {
+      expect(
+        container.querySelector('dialog.tarot-dialog--compact')?.hasAttribute('open'),
+      ).toBe(true);
+    });
+    await expectNoA11yViolations(container);
+  });
 });

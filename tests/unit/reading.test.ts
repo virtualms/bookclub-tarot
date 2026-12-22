@@ -7,9 +7,14 @@ import {
   drawNextCard,
   openCardDetail,
   randomizeCardModifier,
+  redrawCard,
+  reorderCards,
   resetReading,
+  revealAllCards,
+  revealCard,
   setCardModifier,
   setCopyStatus,
+  setDealFaceDown,
   setLocale,
   stepCardDetail,
 } from '../../src/domain/reading';
@@ -186,5 +191,115 @@ describe('Reading State Engine — Optional Per-Card Narrative Modifiers', () =>
 
     const cleared = setCardModifier(randomized, 0, null);
     expect(cleared.drawn[0]?.modifierId).toBeNull();
+  });
+});
+
+describe('Reading State Engine — Concealed Deal & Progressive Reveal (US3)', () => {
+  it('deals cards face-down when dealFaceDown is enabled, reveals individually or all at once, and preserves preference on reset', () => {
+    const rng = deterministicRng();
+    let state = createInitialReadingState(undefined, rng);
+    expect(state.dealFaceDown).toBe(false);
+
+    state = setDealFaceDown(state, true);
+    state = dealQuickSpread(state, 3, rng);
+    expect(state.drawn.every((slot) => !slot.revealed)).toBe(true);
+
+    // Cannot open detail on face-down card
+    expect(openCardDetail(state, 1)).toBe(state);
+
+    // Reveal slot 1 (index 1)
+    state = revealCard(state, 1);
+    expect(state.drawn.map((s) => s.revealed)).toEqual([false, true, false]);
+    expect(revealCard(state, 1)).toBe(state);
+
+    // Detail can open on revealed card, but stepping is no-op when only 1 card is revealed
+    state = openCardDetail(state, 1);
+    expect(state.activeCardIndex).toBe(1);
+    expect(stepCardDetail(state, 1)).toBe(state);
+
+    // Reveal index 2 -> stepping toggles strictly between revealed indices 1 and 2 (never 0)
+    state = revealCard(state, 2);
+    state = stepCardDetail(state, 1);
+    expect(state.activeCardIndex).toBe(2);
+    state = stepCardDetail(state, 1);
+    expect(state.activeCardIndex).toBe(1);
+
+    // Reveal all flips remaining face-down card 0
+    state = revealAllCards(state);
+    expect(state.drawn.every((slot) => slot.revealed)).toBe(true);
+    expect(revealAllCards(state)).toBe(state);
+
+    // Reset preserves dealFaceDown preference
+    const afterReset = resetReading(state, rng);
+    expect(afterReset.dealFaceDown).toBe(true);
+    expect(afterReset.drawn).toEqual([]);
+  });
+});
+
+describe('Reading State Engine — Single-Card Redraw / Mulligan (US4)', () => {
+  it('replaces a revealed card preserving modifier, rejects face-down cards, never immediately repeats, and recycles discarded cards across 25 redraws', () => {
+    const rng = deterministicRng();
+    let state = createInitialReadingState(undefined, rng);
+    state = dealQuickSpread(state, 5, rng);
+    state = setCardModifier(state, 2, 'tension');
+
+    const beforeSlot2 = state.drawn[2]!.cardId;
+    const otherIdsBefore = state.drawn.filter((_, i) => i !== 2).map((s) => s.cardId);
+
+    state = redrawCard(state, 2, rng);
+    expect(state.drawn[2]!.cardId).not.toBe(beforeSlot2);
+    expect(state.drawn[2]!.modifierId).toBe('tension');
+    expect(state.drawn[2]!.position).toBe(3);
+    expect(state.drawn.filter((_, i) => i !== 2).map((s) => s.cardId)).toEqual(
+      otherIdsBefore,
+    );
+    expect(new Set(state.drawn.map((s) => s.cardId)).size).toBe(5);
+
+    // Run 25 consecutive redraws (exceeding the 17 off-table cards) to verify automatic pool recycling
+    for (let step = 0; step < 25; step += 1) {
+      const prevId = state.drawn[0]!.cardId;
+      state = redrawCard(state, 0, rng);
+      expect(state.drawn[0]!.cardId).not.toBe(prevId);
+      expect(new Set(state.drawn.map((s) => s.cardId)).size).toBe(5);
+    }
+
+    // Face-down cards cannot be redrawn
+    let concealed = setDealFaceDown(createInitialReadingState(undefined, rng), true);
+    concealed = drawNextCard(concealed, rng);
+    expect(redrawCard(concealed, 0, rng)).toBe(concealed);
+  });
+});
+
+describe('Reading State Engine — Reorder Drawn Cards (US5)', () => {
+  it('reorders cards preserving modifiers, reveal states, contiguous positions, and activeCardIndex', () => {
+    const rng = deterministicRng();
+    let state = createInitialReadingState(
+      {
+        locale: 'it',
+        drawnCardIds: ['00-fool', '09-hermit', '16-tower'],
+        modifiers: ['setting', null, 'resonance'],
+        revealed: [true, false, true],
+      },
+      rng,
+    );
+
+    state = openCardDetail(state, 2); // 16-tower is active
+
+    // Move index 2 ('16-tower') to index 0
+    state = reorderCards(state, 2, 0);
+    expect(state.drawn.map((s) => s.cardId)).toEqual([
+      '16-tower',
+      '00-fool',
+      '09-hermit',
+    ]);
+    expect(state.drawn.map((s) => s.position)).toEqual([1, 2, 3]);
+    expect(state.drawn.map((s) => s.modifierId)).toEqual(['resonance', 'setting', null]);
+    expect(state.drawn.map((s) => s.revealed)).toEqual([true, true, false]);
+    expect(state.activeCardIndex).toBe(0);
+
+    // Out-of-bounds or same-index moves are no-ops
+    expect(reorderCards(state, 0, 0)).toBe(state);
+    expect(reorderCards(state, -1, 1)).toBe(state);
+    expect(reorderCards(state, 0, 3)).toBe(state);
   });
 });

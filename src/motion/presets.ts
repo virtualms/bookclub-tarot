@@ -1,4 +1,4 @@
-import type { Transition, Variants } from 'motion/react';
+import type { TargetAndTransition, Transition, Variants } from 'motion/react';
 
 /**
  * Centralized motion tokens and presets for Bookclub Tarot.
@@ -9,6 +9,7 @@ export const MOTION_TIMING = {
   staggerStepSec: 0.085,
   fastSec: 0.14,
   flipSec: 0.54,
+  shuffleSec: 0.46,
   dialogSec: 0.18,
   contentSwapSec: 0.2,
 } as const;
@@ -24,9 +25,8 @@ export const CARD_HOVER_SPRING: Transition = {
   mass: 0.8,
 };
 
-/** Initial 3D face-down state for freshly dealt tarot cards. */
+/** Initial 3D face-down state for freshly dealt tarot cards (keep opacity 1 so preserve-3d never flattens). */
 export const CARD_DEAL_INITIAL = {
-  opacity: 0.2,
   rotateY: 180,
   scale: 0.94,
   y: 12,
@@ -34,8 +34,21 @@ export const CARD_DEAL_INITIAL = {
 
 /** Settled face-up state for revealed tarot cards. */
 export const CARD_DEAL_ANIMATE = {
-  opacity: 1,
   rotateY: 0,
+  scale: 1,
+  y: 0,
+} as const;
+
+/** Initial entry state for cards dealt concealed (face-down). */
+export const CARD_DEAL_FACE_DOWN_INITIAL = {
+  rotateY: 180,
+  scale: 0.94,
+  y: 12,
+} as const;
+
+/** Settled face-down state for concealed tarot cards awaiting reveal. */
+export const CARD_FACE_DOWN_ANIMATE = {
+  rotateY: 180,
   scale: 1,
   y: 0,
 } as const;
@@ -60,6 +73,42 @@ export function getCardFlipTransition(staggerOrder: number): Transition {
     ease: LUXURY_EASE,
   };
 }
+
+/** Build the staggered flip transition when revealing concealed cards. */
+export function getCardRevealTransition(staggerOrder: number): Transition {
+  return {
+    duration: MOTION_TIMING.flipSec,
+    delay: Math.max(0, staggerOrder) * MOTION_TIMING.staggerStepSec,
+    ease: LUXURY_EASE,
+  };
+}
+
+/** Non-blocking (< 600 ms) deck shuffle riffle keyframes for decorative stack layers. */
+export const DECK_SHUFFLE_KEYFRAMES: {
+  readonly leftLayer: TargetAndTransition;
+  readonly rightLayer: TargetAndTransition;
+  readonly topCard: TargetAndTransition;
+  readonly transition: Transition;
+} = {
+  leftLayer: {
+    x: [-6, -18, 4, -6],
+    y: [5, 2, 4, 5],
+    rotate: [-3, -9, 1.5, -3],
+  },
+  rightLayer: {
+    x: [5, 17, -3, 5],
+    y: [3, 1, 3, 3],
+    rotate: [2.5, 8.5, -1.5, 2.5],
+  },
+  topCard: {
+    y: [0, -5, 1, 0],
+    rotate: [0, -2, 1.5, 0],
+  },
+  transition: {
+    duration: MOTION_TIMING.shuffleSec,
+    ease: LUXURY_EASE,
+  },
+};
 
 /** Smooth entrance/exit variants for the conditional quick-deal preset bar. */
 export const QUICK_DEAL_VARIANTS: Variants = {

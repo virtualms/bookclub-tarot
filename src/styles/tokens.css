@@ -36,6 +36,9 @@
   --status-success-bg: rgb(28 90 78 / 0.35);
   --status-success-border: #63c7a7;
   --status-success-text: #d6f7ec;
+  --status-warning-bg: rgb(143 87 30 / 0.32);
+  --status-warning-border: #e5b762;
+  --status-warning-text: #fcecc8;
 
   /* Typography */
   --font-display: 'Cinzel', 'Cormorant Garamond', georgia, 'Times New Roman', serif;

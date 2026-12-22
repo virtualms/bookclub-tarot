@@ -9,6 +9,8 @@ export interface CopyFallbackDialogProps {
   readonly open: boolean;
   readonly locale: Locale;
   readonly text: string;
+  readonly title?: string;
+  readonly hint?: string;
   readonly onClose: () => void;
 }
 
@@ -16,10 +18,14 @@ export function CopyFallbackDialog({
   open,
   locale,
   text,
+  title,
+  hint,
   onClose,
 }: CopyFallbackDialogProps) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const copy = getUiCopy(locale);
+  const resolvedTitle = title ?? copy.copyFallbackTitle;
+  const resolvedHint = hint ?? copy.copyFallbackHint;
 
   useEffect(() => {
     if (open) {
@@ -43,7 +49,7 @@ export function CopyFallbackDialog({
       >
         <div className="dialog-header">
           <h2 id="copy-fallback-title" className="dialog-badge">
-            {copy.copyFallbackTitle}
+            {resolvedTitle}
           </h2>
           <button
             type="button"
@@ -57,12 +63,12 @@ export function CopyFallbackDialog({
         </div>
 
         <div className="fallback-body" tabIndex={0}>
-          <p className="deck-hint-text">{copy.copyFallbackHint}</p>
+          <p className="deck-hint-text">{resolvedHint}</p>
           <textarea
             ref={textareaRef}
             className="fallback-textarea"
             readOnly
-            aria-label={copy.copyFallbackTitle}
+            aria-label={resolvedTitle}
             value={text}
           />
           <div className="action-bar">

@@ -18,6 +18,7 @@ export interface CardDetailDialogProps {
   readonly navDirection: -1 | 0 | 1;
   readonly onClose: () => void;
   readonly onStep: (delta: -1 | 1) => void;
+  readonly onRedrawCard: (index: number) => void;
   readonly onToggleModifier: (index: number, modifierId: ModifierId | null) => void;
   readonly onRandomModifier: (index: number) => void;
   readonly onZoomArtwork: () => void;
@@ -29,18 +30,23 @@ export function CardDetailDialog({
   navDirection,
   onClose,
   onStep,
+  onRedrawCard,
   onToggleModifier,
   onRandomModifier,
   onZoomArtwork,
   artworkTriggerRef,
 }: CardDetailDialogProps) {
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const redrawButtonRef = useRef<HTMLButtonElement | null>(null);
   const wasOpenRef = useRef(false);
+  const pendingRedrawFocusRef = useRef(false);
   const [brokenCardId, setBrokenCardId] = useState<CardId | null>(null);
 
   const cardIndex = state.activeCardIndex;
   const slot = cardIndex !== null ? state.drawn[cardIndex] : undefined;
-  const isOpen = cardIndex !== null && slot !== undefined;
+  const isOpen = cardIndex !== null && slot !== undefined && slot.revealed;
+  const revealedCount = state.drawn.filter((entry) => entry.revealed).length;
+  const showNav = revealedCount > 1;
 
   useEffect(() => {
     if (isOpen && !wasOpenRef.current) {
@@ -49,8 +55,15 @@ export function CardDetailDialog({
     wasOpenRef.current = isOpen;
   }, [isOpen]);
 
+  useEffect(() => {
+    if (isOpen && pendingRedrawFocusRef.current) {
+      pendingRedrawFocusRef.current = false;
+      redrawButtonRef.current?.focus();
+    }
+  }, [isOpen, slot?.cardId]);
+
   const handleKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
-    if (!isOpen) return;
+    if (!isOpen || !showNav) return;
     if (event.key === 'ArrowLeft') {
       event.preventDefault();
       onStep(-1);
@@ -58,6 +71,12 @@ export function CardDetailDialog({
       event.preventDefault();
       onStep(1);
     }
+  };
+
+  const handleRedrawClick = () => {
+    if (cardIndex === null) return;
+    pendingRedrawFocusRef.current = true;
+    onRedrawCard(cardIndex);
   };
 
   const { locale } = state;
@@ -79,7 +98,6 @@ export function CardDetailDialog({
   const card = getCardById(slot.cardId);
   const activeMod = slot.modifierId ? getModifierById(slot.modifierId) : null;
   const totalDrawn = state.drawn.length;
-  const showNav = totalDrawn > 1;
   const contentVariants = getDetailContentVariants(navDirection);
 
   return (
@@ -147,6 +165,18 @@ export function CardDetailDialog({
                 <span className="dialog-zoom-cue" aria-hidden="true">
                   ⤢ {copy.zoomArtworkCue}
                 </span>
+              </button>
+
+              <button
+                ref={redrawButtonRef}
+                type="button"
+                className="btn btn--ghost dialog-redraw-btn"
+                data-action="redraw-detail-card"
+                aria-label={copy.redrawCardAria(slot.position, card.title[locale])}
+                onClick={handleRedrawClick}
+              >
+                <span aria-hidden="true">↻</span>
+                <span>{copy.redrawDetailCta}</span>
               </button>
             </div>
 

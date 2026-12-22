@@ -49,4 +49,30 @@ describe('Bilingual Discussion Guide Formatter (FR-014, FR-015)', () => {
     const empty = createInitialReadingState({ locale: 'it', drawnCardIds: [] });
     expect(formatDiscussionGuide(empty, TAROT_DECK, NARRATIVE_MODIFIERS)).toBe('');
   });
+
+  it('never leaks concealed (face-down) cards in the formatted discussion guide (FR-011)', () => {
+    const mixed = createInitialReadingState({
+      locale: 'it',
+      drawnCardIds: ['00-fool', '09-hermit', '16-tower'],
+      modifiers: ['setting', 'character', 'turning-point'],
+      revealed: [false, true, false],
+    });
+
+    const output = formatDiscussionGuide(mixed, TAROT_DECK, NARRATIVE_MODIFIERS);
+    const fool = getCardById('00-fool');
+    const hermit = getCardById('09-hermit');
+    const tower = getCardById('16-tower');
+
+    expect(output).toContain('(1/5 carte)');
+    expect(output).toContain(hermit.title.it);
+    expect(output).not.toContain(fool.title.it);
+    expect(output).not.toContain(tower.title.it);
+
+    const allHidden = createInitialReadingState({
+      locale: 'en',
+      drawnCardIds: ['00-fool', '16-tower'],
+      revealed: [false, false],
+    });
+    expect(formatDiscussionGuide(allHidden, TAROT_DECK, NARRATIVE_MODIFIERS)).toBe('');
+  });
 });
