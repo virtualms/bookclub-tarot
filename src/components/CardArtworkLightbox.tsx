@@ -6,6 +6,7 @@ import { getUiCopy } from '../data/i18n';
 import type { CardId, ReadingState } from '../domain/types';
 import { LIGHTBOX_SURFACE_VARIANTS, getLightboxArtworkVariants } from '../motion/presets';
 import { ModalDialog } from './ModalDialog';
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from './icons/UiIcons';
 
 export interface CardArtworkLightboxProps {
   readonly open: boolean;
@@ -114,9 +115,10 @@ export function CardArtworkLightbox({
             className="dialog-close-btn lightbox-close-btn"
             data-action="close-lightbox"
             aria-label={copy.lightboxCloseAria}
+            title={copy.closeLabel}
             onClick={onClose}
           >
-            ✕ {copy.closeLabel}
+            <CloseIcon size={18} />
           </button>
         </div>
 
@@ -163,19 +165,23 @@ export function CardArtworkLightbox({
           <div className="lightbox-footer">
             <button
               type="button"
-              className="btn btn--secondary lightbox-nav-btn"
+              className="btn btn--secondary btn--icon lightbox-nav-btn"
               data-action="lightbox-prev-card"
+              aria-label={copy.prevCardLabel}
+              title={copy.prevCardLabel}
               onClick={() => onStep(-1)}
             >
-              ← {copy.prevCardLabel}
+              <ChevronLeftIcon size={18} />
             </button>
             <button
               type="button"
-              className="btn btn--secondary lightbox-nav-btn"
+              className="btn btn--secondary btn--icon lightbox-nav-btn"
               data-action="lightbox-next-card"
+              aria-label={copy.nextCardLabel}
+              title={copy.nextCardLabel}
               onClick={() => onStep(1)}
             >
-              {copy.nextCardLabel} →
+              <ChevronRightIcon size={18} />
             </button>
           </div>
         ) : null}

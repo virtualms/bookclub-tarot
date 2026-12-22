@@ -94,6 +94,21 @@ describe('Integration — Icebreaker Prompt Picker & Presentation Mode (US1–US
     expect(spotlight).not.toBeNull();
     expect(container.querySelectorAll('[data-icebreaker-source="true"]')).toHaveLength(1);
 
+    // Spotlight dismiss is a top-right icon-only X button outside the action row
+    const dismissBtn = spotlight!.querySelector<HTMLButtonElement>(
+      '.icebreaker-spotlight__head [data-action="icebreaker-dismiss"]',
+    )!;
+    expect(dismissBtn).not.toBeNull();
+    expect(dismissBtn.textContent?.trim()).toBe('');
+    expect(dismissBtn.querySelector('svg')).not.toBeNull();
+    expect(dismissBtn.getAttribute('aria-label')).toBe('Chiudi');
+    expect(dismissBtn.getAttribute('title')).toBe('Chiudi');
+    expect(
+      spotlight!.querySelector(
+        '.icebreaker-spotlight__actions [data-action="icebreaker-dismiss"]',
+      ),
+    ).toBeNull();
+
     const seen = new Set<string>();
     let lastPrompt = '';
     for (let i = 0; i < expectedTotalPrompts; i += 1) {
@@ -198,10 +213,12 @@ describe('Integration — Icebreaker Prompt Picker & Presentation Mode (US1–US
       container.querySelector('[data-testid="icebreaker-spotlight-lens"]')?.textContent,
     ).toContain('Ambientazione');
 
-    // Switch locale to English -> same card & prompt index translate live
+    // Switch locale to English via Settings -> same card & prompt index translate live
+    fireEvent.click(container.querySelector('[data-mode="settings"]')!);
     fireEvent.click(
-      container.querySelector('[data-action="set-locale"][data-locale="en"]')!,
+      container.querySelector('[data-action="settings-set-locale"][data-locale="en"]')!,
     );
+    fireEvent.click(container.querySelector('[data-mode="reading"]')!);
     expect(
       container.querySelector('[data-testid="icebreaker-spotlight-text"]')?.textContent,
     ).toBe(getCardById('00-fool').discussionHints.en[0]);
@@ -338,14 +355,22 @@ describe('Integration — Icebreaker Prompt Picker & Presentation Mode (US1–US
       expect(container.querySelector('[data-testid="icebreaker-spotlight"]')).toBeNull();
     });
 
-    // Deal 2 cards, enter Presentation Mode, exit via Exit button -> restores focus to toggle-presentation
+    // Deal 2 cards, enter Presentation Mode, verify icon-only X exit button -> restores focus to toggle-presentation
     fireEvent.click(
       container.querySelector('[data-action="quick-deal"][data-count="2"]')!,
     );
     fireEvent.click(container.querySelector('[data-action="toggle-presentation"]')!);
     expect(container.querySelector('[data-presentation-mode="true"]')).not.toBeNull();
 
-    fireEvent.click(container.querySelector('[data-action="exit-presentation"]')!);
+    const exitBtn = container.querySelector<HTMLButtonElement>(
+      '[data-action="exit-presentation"]',
+    )!;
+    expect(exitBtn.textContent?.trim()).toBe('');
+    expect(exitBtn.querySelector('svg')).not.toBeNull();
+    expect(exitBtn.getAttribute('aria-label')).toContain('Esci dalla modalità');
+    expect(exitBtn.getAttribute('title')).toContain('Esci dalla modalità');
+
+    fireEvent.click(exitBtn);
     expect(container.querySelector('[data-presentation-mode="true"]')).toBeNull();
     expect(document.activeElement).toBe(
       container.querySelector('[data-action="toggle-presentation"]'),

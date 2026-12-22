@@ -105,9 +105,6 @@ export function TarotCard({
             loading="eager"
             decoding="sync"
           />
-          {!revealed ? (
-            <span className="tarot-back-cue">✦ {copy.revealCardCue}</span>
-          ) : null}
         </span>
 
         <span
@@ -132,7 +129,6 @@ export function TarotCard({
           </span>
           <span className="tarot-title-plate" aria-hidden="true">
             <span className="tarot-card-title">{title}</span>
-            <span className="tarot-card-cue">{copy.clickCardCue}</span>
           </span>
         </span>
       </motion.span>

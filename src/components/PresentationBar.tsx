@@ -3,6 +3,7 @@ import type { RefObject } from 'react';
 import { getUiCopy } from '../data/i18n';
 import type { Locale } from '../domain/types';
 import { PRESENTATION_BAR_VARIANTS } from '../motion/presets';
+import { CloseIcon } from './icons/UiIcons';
 
 export interface PresentationBarProps {
   readonly locale: Locale;
@@ -51,13 +52,13 @@ export function PresentationBar({
 
       <button
         type="button"
-        className="btn btn--primary presentation-bar__btn"
+        className="btn btn--primary btn--icon presentation-bar__exit"
         data-action="exit-presentation"
         aria-label={copy.presentationExitAria}
+        title={copy.presentationExitAria}
         onClick={onExitPresentation}
       >
-        <span aria-hidden="true">✕</span>
-        <span>{copy.presentationExitCta}</span>
+        <CloseIcon size={18} />
       </button>
     </motion.div>
   );

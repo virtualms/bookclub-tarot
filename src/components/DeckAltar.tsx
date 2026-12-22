@@ -4,6 +4,14 @@ import { getUiCopy } from '../data/i18n';
 import type { CopyStatus, Locale, SlotNumber } from '../domain/types';
 import type { ShareNotice, ShareStatus } from '../hooks/useReadingSession';
 import { QUICK_DEAL_VARIANTS, STATUS_BANNER_VARIANTS } from '../motion/presets';
+import {
+  CheckIcon,
+  CloseIcon,
+  CopyIcon,
+  FullscreenIcon,
+  LinkIcon,
+  RedrawIcon,
+} from './icons/UiIcons';
 
 const SLOTS: readonly SlotNumber[] = [1, 2, 3, 4, 5];
 
@@ -145,23 +153,7 @@ export function DeckAltar({
                 disabled={isEmpty}
                 onClick={onTogglePresentationMode}
               >
-                <svg
-                  className="btn__icon-svg"
-                  viewBox="0 0 24 24"
-                  width="18"
-                  height="18"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M8 3H5a2 2 0 0 0-2 2v3" />
-                  <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
-                  <path d="M3 16v3a2 2 0 0 0 2 2h3" />
-                  <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
-                </svg>
+                <FullscreenIcon size={18} />
               </button>
 
               {!isEmpty ? (
@@ -175,21 +167,7 @@ export function DeckAltar({
                     title={copy.shareSpreadCta}
                     onClick={onShareSpread}
                   >
-                    <svg
-                      className="btn__icon-svg"
-                      viewBox="0 0 24 24"
-                      width="18"
-                      height="18"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-                    </svg>
+                    <LinkIcon size={18} />
                   </button>
                   <button
                     ref={copyButtonRef}
@@ -201,21 +179,7 @@ export function DeckAltar({
                     disabled={revealedCount === 0}
                     onClick={onCopyGuide}
                   >
-                    <svg
-                      className="btn__icon-svg"
-                      viewBox="0 0 24 24"
-                      width="18"
-                      height="18"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                    </svg>
+                    <CopyIcon size={18} />
                   </button>
                   <button
                     type="button"
@@ -225,21 +189,7 @@ export function DeckAltar({
                     title={copy.newReadingCta}
                     onClick={onReset}
                   >
-                    <svg
-                      className="btn__icon-svg btn__icon-svg--refresh"
-                      viewBox="0 0 24 24"
-                      width="18"
-                      height="18"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-                      <path d="M21 3v6h-6" />
-                    </svg>
+                    <RedrawIcon size={18} className="btn__icon-svg--refresh" />
                   </button>
                 </>
               ) : null}
@@ -265,9 +215,10 @@ export function DeckAltar({
                 className="status-banner__dismiss"
                 data-action="dismiss-share-notice"
                 aria-label={copy.dismissNoticeAria}
+                title={copy.dismissNoticeAria}
                 onClick={onDismissShareNotice}
               >
-                ✕
+                <CloseIcon size={15} />
               </button>
             </motion.div>
           ) : null}
@@ -287,20 +238,7 @@ export function DeckAltar({
               animate="animate"
               exit="exit"
             >
-              <svg
-                className="copy-toast__icon"
-                viewBox="0 0 24 24"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M20 6 9 17l-5-5" />
-              </svg>
+              <CheckIcon size={16} />
               <span>{copy.copySuccessToast}</span>
             </motion.div>
           ) : null}
@@ -316,20 +254,7 @@ export function DeckAltar({
               animate="animate"
               exit="exit"
             >
-              <svg
-                className="copy-toast__icon"
-                viewBox="0 0 24 24"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M20 6 9 17l-5-5" />
-              </svg>
+              <CheckIcon size={16} />
               <span>{copy.shareSuccessToast}</span>
             </motion.div>
           ) : null}

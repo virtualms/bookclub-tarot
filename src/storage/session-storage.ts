@@ -16,6 +16,7 @@ export interface RestoredSession {
   readonly modifiers: (ModifierId | null)[];
   readonly revealed: boolean[];
   readonly dealFaceDown: boolean;
+  readonly reduceMotion: boolean;
 }
 
 const VALID_CARD_IDS = new Set<string>(CARD_IDS);
@@ -81,6 +82,7 @@ export function loadReadingSession(
     modifiers: [],
     revealed: [],
     dealFaceDown: false,
+    reduceMotion: false,
   };
   if (!storage) {
     return fallback;
@@ -107,8 +109,9 @@ export function loadReadingSession(
     const modifiers = parseModifiers(record.modifiers, drawnCardIds.length);
     const revealed = parseRevealed(record.revealed, drawnCardIds.length);
     const dealFaceDown = record.dealFaceDown === true;
+    const reduceMotion = record.reduceMotion === true;
 
-    return { locale, drawnCardIds, modifiers, revealed, dealFaceDown };
+    return { locale, drawnCardIds, modifiers, revealed, dealFaceDown, reduceMotion };
   } catch {
     return fallback;
   }
@@ -123,6 +126,7 @@ export interface SaveReadingSessionInput {
     readonly revealed?: boolean;
   }[];
   readonly dealFaceDown?: boolean;
+  readonly reduceMotion?: boolean;
 }
 
 export function saveReadingSession(
@@ -140,6 +144,7 @@ export function saveReadingSession(
     modifiers: state.drawn.map((slot) => slot.modifierId),
     revealed: state.drawn.map((slot) => slot.revealed !== false),
     dealFaceDown: state.dealFaceDown === true,
+    reduceMotion: state.reduceMotion === true,
   };
 
   try {

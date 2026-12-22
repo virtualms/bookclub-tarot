@@ -79,25 +79,30 @@
 
 .dialog-close-btn {
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
   min-width: 40px;
   min-height: 40px;
-  padding: 0.35rem 0.85rem;
-  border-radius: var(--radius-pill);
+  padding: 0;
+  border-radius: 50%;
   border: 1px solid var(--gold-hairline);
   background: rgb(18 26 50 / 0.85);
   color: var(--text-ivory);
-  font-size: 0.88rem;
-  font-weight: 600;
   cursor: pointer;
   flex-shrink: 0;
   transition:
     background-color var(--duration-fast) var(--ease-luxury),
-    border-color var(--duration-fast) var(--ease-luxury);
+    border-color var(--duration-fast) var(--ease-luxury),
+    color var(--duration-fast) var(--ease-luxury);
 }
 
 .dialog-close-btn:hover {
   background: var(--surface-pill-hover);
   border-color: var(--gold-bright);
+  color: var(--gold-bright);
 }
 
 .dialog-body {
@@ -126,6 +131,10 @@
   max-width: 280px;
   min-height: 40px;
   font-size: 0.8rem;
+}
+
+.dialog-redraw-btn:hover:not(:disabled) .btn__icon-svg--refresh {
+  transform: rotate(35deg);
 }
 
 .dialog-card-frame {
@@ -158,36 +167,33 @@
   box-shadow: var(--shadow-card-hover);
 }
 
-.dialog-zoom-cue {
+.dialog-zoom-badge {
   position: absolute;
-  left: 50%;
-  bottom: 0.7rem;
-  transform: translateX(-50%);
+  right: 0.65rem;
+  bottom: 0.65rem;
   z-index: 3;
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.3rem 0.75rem;
-  border-radius: var(--radius-pill);
-  background: rgb(9 13 26 / 0.9);
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgb(9 13 26 / 0.88);
   border: 1px solid var(--gold-border);
   color: var(--gold-bright);
-  font-family: var(--font-display);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  white-space: nowrap;
   pointer-events: none;
+  box-shadow: 0 4px 14px rgb(2 4 12 / 0.55);
   transition:
     background-color var(--duration-fast) var(--ease-luxury),
-    border-color var(--duration-fast) var(--ease-luxury);
+    border-color var(--duration-fast) var(--ease-luxury),
+    transform var(--duration-fast) var(--ease-luxury);
 }
 
-.dialog-card-frame--interactive:hover .dialog-zoom-cue,
-.dialog-card-frame--interactive:focus-visible .dialog-zoom-cue {
+.dialog-card-frame--interactive:hover .dialog-zoom-badge,
+.dialog-card-frame--interactive:focus-visible .dialog-zoom-badge {
   background: rgb(18 26 50 / 0.96);
   border-color: var(--gold-bright);
+  transform: scale(1.06);
 }
 
 .dialog-card-img {
@@ -329,12 +335,6 @@
   color: var(--gold-bright);
 }
 
-.modifier-section-hint {
-  margin: 0.15rem 0 0;
-  font-size: 0.84rem;
-  color: var(--text-muted);
-}
-
 .modifier-active-callout {
   margin-top: 0.2rem;
   padding: 0.6rem 0.8rem;
@@ -443,8 +443,8 @@
 .dialog-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
+  justify-content: center;
+  gap: var(--space-4);
   padding: var(--space-3) var(--space-5);
   border-top: 1px solid var(--gold-hairline);
   background: rgb(9 13 26 / 0.76);
@@ -519,11 +519,11 @@
   }
 
   .dialog-close-btn {
+    width: 45px;
+    height: 45px;
     min-width: 45px;
     min-height: 45px;
-    padding: 0.45rem 0.8rem;
-    font-size: 0.84rem;
-    white-space: nowrap;
+    padding: 0;
   }
 
   .dialog-body {
@@ -552,19 +552,19 @@
   }
 
   .dialog-footer {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
     padding: 0.6rem 0.85rem;
   }
 
-  .dialog-footer .btn {
-    width: 100%;
+  .dialog-footer .dialog-nav-btn {
+    width: 45px;
+    height: 45px;
+    min-width: 45px;
     min-height: 45px;
-    padding: 0.5rem 0.6rem;
-    font-size: 0.76rem;
-    letter-spacing: 0.04em;
-    white-space: nowrap;
+    padding: 0;
   }
 }
 
@@ -572,9 +572,12 @@
   .dialog-card-frame {
     max-width: 148px;
   }
+}
 
-  .dialog-footer .btn {
-    font-size: 0.72rem;
-    padding: 0.45rem 0.4rem;
+@media (prefers-reduced-motion: reduce) {
+  .dialog-redraw-btn:hover:not(:disabled) .btn__icon-svg--refresh,
+  .dialog-card-frame--interactive:hover .dialog-zoom-badge,
+  .dialog-card-frame--interactive:focus-visible .dialog-zoom-badge {
+    transform: none;
   }
 }

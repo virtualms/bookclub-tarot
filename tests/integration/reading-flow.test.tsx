@@ -37,15 +37,27 @@ describe('Integration — Drawing Flow & Card Detail Inspection (US1, US2, US3)'
         '.deck-stack-btn[data-action="draw-one"]',
       )!;
 
-    // Drawn-counter text and redundant upper draw CTA are removed
+    // Drawn-counter text, redundant upper draw CTA, and deck/empty-slot draw prompts are removed
     expect(container.querySelector('[data-testid="drawn-counter"]')).toBeNull();
     expect(
       container.querySelector('section.deck-altar [data-action="draw-one"]'),
     ).toBeNull();
     expect(container.querySelector('[data-testid="deck-station"]')).not.toBeNull();
-    expect(container.querySelector('[data-testid="deck-cue"]')?.textContent).toContain(
-      'Tocca per pescare',
+    expect(container.querySelector('[data-testid="deck-cue"]')).toBeNull();
+    expect(container.textContent).not.toContain('Tocca per pescare');
+    expect(container.textContent).not.toContain('Tap to draw');
+    expect(getDrawButton().getAttribute('aria-label')).toContain('Pesca la prossima');
+    expect(getDrawButton().getAttribute('title')).toContain('Pesca la prossima');
+
+    // Empty slots display only the subtle celestial emblem (no instructional cue text)
+    const emptySlots = container.querySelectorAll<HTMLButtonElement>(
+      '[data-action="draw-from-slot"]',
     );
+    expect(emptySlots).toHaveLength(5);
+    emptySlots.forEach((slotBtn) => {
+      expect(slotBtn.querySelector('.empty-slot-cue')).toBeNull();
+      expect(slotBtn.getAttribute('aria-label')).toContain('Slot');
+    });
 
     for (let i = 1; i <= 5; i += 1) {
       fireEvent.click(getDrawButton());
@@ -60,9 +72,11 @@ describe('Integration — Drawing Flow & Card Detail Inspection (US1, US2, US3)'
     ).map((btn) => btn.dataset.cardId);
     expect(new Set(drawnIds).size).toBe(5);
     expect(getDrawButton().disabled).toBe(true);
-    expect(container.querySelector('[data-testid="deck-cue"]')?.textContent).toContain(
-      'Stesa completa',
-    );
+    expect(container.querySelector('[data-testid="deck-cue"]')).toBeNull();
+    expect(container.textContent).not.toContain('Stesa completa');
+    expect(container.textContent).not.toContain('Apri spunti');
+    expect(getDrawButton().getAttribute('aria-label')).toContain('Stesa completa');
+    expect(getDrawButton().getAttribute('title')).toContain('Stesa completa');
 
     // Extra click cannot exceed 5 cards
     fireEvent.click(getDrawButton());
@@ -102,9 +116,30 @@ describe('Integration — Drawing Flow & Card Detail Inspection (US1, US2, US3)'
     );
     expect(dialog.textContent).toContain(firstCard.literaryDescription.it);
     expect(dialog.querySelectorAll('.hint-item').length).toBeGreaterThanOrEqual(3);
+    expect(dialog.querySelector('.modifier-section-hint')).toBeNull();
+
+    // Header close button and footer Prev/Next controls are crisp icon-only buttons with tooltips
+    const closeBtn = dialog.querySelector<HTMLButtonElement>(
+      '[data-action="close-dialog"]',
+    )!;
+    expect(closeBtn.textContent?.trim()).toBe('');
+    expect(closeBtn.querySelector('svg')).not.toBeNull();
+    expect(closeBtn.getAttribute('aria-label')).toBe('Chiudi');
+    expect(closeBtn.getAttribute('title')).toBe('Chiudi');
+
+    const prevBtn = dialog.querySelector<HTMLButtonElement>('[data-action="prev-card"]')!;
+    const nextBtn = dialog.querySelector<HTMLButtonElement>('[data-action="next-card"]')!;
+    expect(prevBtn.textContent?.trim()).toBe('');
+    expect(prevBtn.querySelector('svg')).not.toBeNull();
+    expect(prevBtn.getAttribute('aria-label')).toBe('Carta precedente');
+    expect(prevBtn.getAttribute('title')).toBe('Carta precedente');
+    expect(nextBtn.textContent?.trim()).toBe('');
+    expect(nextBtn.querySelector('svg')).not.toBeNull();
+    expect(nextBtn.getAttribute('aria-label')).toBe('Carta successiva');
+    expect(nextBtn.getAttribute('title')).toBe('Carta successiva');
 
     // Navigate to next card via button
-    fireEvent.click(dialog.querySelector('[data-action="next-card"]')!);
+    fireEvent.click(nextBtn);
     expect(within(dialog).getByRole('heading', { level: 2 }).textContent?.trim()).toBe(
       secondCard.title.it,
     );
@@ -145,13 +180,16 @@ describe('Integration — Drawing Flow & Card Detail Inspection (US1, US2, US3)'
     expect(resetBtn.textContent?.trim()).toBe('');
     expect(resetBtn.querySelector('svg')).not.toBeNull();
 
-    // Reset reading clears cards and restores quick-deal presets and active deck cue
+    // Reset reading clears cards and restores quick-deal presets and enabled deck
     fireEvent.click(resetBtn);
     expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(0);
     expect(container.querySelector('[data-testid="drawn-counter"]')).toBeNull();
-    expect(container.querySelector('[data-testid="deck-cue"]')?.textContent).toContain(
-      'Tocca per pescare',
-    );
+    expect(container.querySelector('[data-testid="deck-cue"]')).toBeNull();
+    expect(
+      container.querySelector<HTMLButtonElement>(
+        '.deck-stack-btn[data-action="draw-one"]',
+      )?.disabled,
+    ).toBe(false);
     expect(container.querySelectorAll('[data-action="quick-deal"]')).toHaveLength(5);
   });
 

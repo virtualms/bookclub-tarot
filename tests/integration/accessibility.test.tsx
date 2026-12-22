@@ -21,6 +21,17 @@ async function expectNoA11yViolations(container: HTMLElement) {
     },
   });
   expect(results.violations).toEqual([]);
+
+  // Every visible icon-only button must expose both a non-empty aria-label and a hover title tooltip
+  const buttons = Array.from(container.querySelectorAll<HTMLButtonElement>('button'));
+  for (const btn of buttons) {
+    const isIconOnly =
+      btn.textContent?.trim() === '' && btn.querySelector('svg') !== null;
+    if (isIconOnly) {
+      expect(btn.getAttribute('aria-label')?.trim().length ?? 0).toBeGreaterThan(0);
+      expect(btn.getAttribute('title')?.trim().length ?? 0).toBeGreaterThan(0);
+    }
+  }
 }
 
 describe('Integration — Automated Accessibility (axe-core, FR-007, SC-002)', () => {
@@ -87,10 +98,12 @@ describe('Integration — Automated Accessibility (axe-core, FR-007, SC-002)', (
     // Table with mixed revealed + face-down cards, slot action bars, and invalid-link warning banner
     await expectNoA11yViolations(container);
 
-    // Switch to English and open Share fallback modal
+    // Switch to English via Settings and open Share fallback modal
+    fireEvent.click(container.querySelector('[data-mode="settings"]')!);
     fireEvent.click(
-      container.querySelector('[data-action="set-locale"][data-locale="en"]')!,
+      container.querySelector('[data-action="settings-set-locale"][data-locale="en"]')!,
     );
+    fireEvent.click(container.querySelector('[data-mode="reading"]')!);
     fireEvent.click(container.querySelector('[data-action="share-spread"]')!);
     await waitFor(() => {
       expect(
@@ -123,6 +136,28 @@ describe('Integration — Automated Accessibility (axe-core, FR-007, SC-002)', (
     fireEvent.click(container.querySelector('[data-action="close-dialog"]')!);
     fireEvent.click(container.querySelector('[data-action="toggle-presentation"]')!);
     expect(container.querySelector('[data-testid="presentation-bar"]')).not.toBeNull();
+    await expectNoA11yViolations(container);
+  });
+
+  it('passes axe-core checks in Album mode (gallery, inspection dialog, lightbox) and Settings mode', async () => {
+    const { container } = render(<BookclubTarotApp storage={createMemoryStorage()} />);
+
+    // Album gallery
+    fireEvent.click(container.querySelector('[data-mode="album"]')!);
+    expect(container.querySelector('[data-testid="album-view"]')).not.toBeNull();
+    await expectNoA11yViolations(container);
+
+    // Album inspection dialog + artwork lightbox
+    fireEvent.click(container.querySelector('[data-action="open-album-card"]')!);
+    await expectNoA11yViolations(container);
+    fireEvent.click(container.querySelector('[data-action="zoom-album-artwork"]')!);
+    await expectNoA11yViolations(container);
+    fireEvent.click(container.querySelector('[data-action="close-album-lightbox"]')!);
+    fireEvent.click(container.querySelector('[data-action="close-album-dialog"]')!);
+
+    // Settings mode
+    fireEvent.click(container.querySelector('[data-mode="settings"]')!);
+    expect(container.querySelector('[data-testid="settings-view"]')).not.toBeNull();
     await expectNoA11yViolations(container);
   });
 });

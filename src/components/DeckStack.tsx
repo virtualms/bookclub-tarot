@@ -27,6 +27,7 @@ export function DeckStack({
   const prefersReducedMotion = useReducedMotion();
   const isFull = drawnCount >= MAX_SPREAD_CARDS;
   const shouldAnimateShuffle = shuffleVersion > 0 && !prefersReducedMotion;
+  const deckLabel = isFull ? copy.deckLimitReached : copy.drawCardAria;
 
   return (
     <aside
@@ -43,7 +44,8 @@ export function DeckStack({
         className="deck-stack-btn"
         data-action="draw-one"
         data-shuffle-version={shuffleVersion}
-        aria-label={isFull ? copy.deckLimitReached : copy.drawCardAria}
+        aria-label={deckLabel}
+        title={deckLabel}
         disabled={isFull}
         onClick={onDrawOne}
         whileHover={isFull ? undefined : { y: -4 }}
@@ -80,13 +82,6 @@ export function DeckStack({
           />
         </motion.span>
       </motion.button>
-
-      <span
-        className={`deck-station__cue ${isFull ? 'deck-station__cue--full' : ''}`}
-        data-testid="deck-cue"
-      >
-        ✦ {isFull ? copy.deckFullCue : copy.deckDrawCue}
-      </span>
     </aside>
   );
 }

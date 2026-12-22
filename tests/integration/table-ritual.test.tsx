@@ -71,11 +71,15 @@ describe('Integration — Tactile Table Ritual (US2–US6)', () => {
       container.querySelector('[data-action="quick-deal"][data-count="3"]')!,
     );
 
-    // All 3 cards are concealed: no open-card triggers, no modifier selects, no redraw buttons, Copy Guide disabled
+    // All 3 cards are concealed: clean card backs (no "Rivela" pill), no open-card triggers, no modifier selects, no redraw buttons, Copy Guide disabled
     const concealed = container.querySelectorAll<HTMLButtonElement>(
       '[data-action="reveal-card"]',
     );
     expect(concealed).toHaveLength(3);
+    expect(container.querySelector('.tarot-back-cue')).toBeNull();
+    expect(
+      concealed[0]?.querySelector('.tarot-card-face--back')?.textContent?.trim(),
+    ).toBe('');
     expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(0);
     expect(container.querySelectorAll('[data-action="select-modifier"]')).toHaveLength(0);
     expect(container.querySelectorAll('[data-action="redraw-card"]')).toHaveLength(0);
@@ -138,10 +142,26 @@ describe('Integration — Tactile Table Ritual (US2–US6)', () => {
       .querySelector('[data-action="open-card"][data-card-index="1"]')!
       .getAttribute('data-card-id');
 
+    // Tabletop slot action buttons (move left, redraw, move right) are symmetrical icon-only SVG controls
+    const slotRedrawBtn = container.querySelector<HTMLButtonElement>(
+      '[data-action="redraw-card"][data-card-index="0"]',
+    )!;
+    const slotLeftBtn = container.querySelector<HTMLButtonElement>(
+      '[data-action="move-card-left"][data-card-index="0"]',
+    )!;
+    const slotRightBtn = container.querySelector<HTMLButtonElement>(
+      '[data-action="move-card-right"][data-card-index="0"]',
+    )!;
+    for (const btn of [slotLeftBtn, slotRedrawBtn, slotRightBtn]) {
+      expect(btn.textContent?.trim()).toBe('');
+      expect(btn.querySelector('svg')).not.toBeNull();
+      expect(btn.getAttribute('aria-label')?.length).toBeGreaterThan(0);
+      expect(btn.getAttribute('title')?.length).toBeGreaterThan(0);
+    }
+    expect(slotRedrawBtn.getAttribute('title')).toBe('Ripesca');
+
     // Redraw slot 0 from table slot button
-    fireEvent.click(
-      container.querySelector('[data-action="redraw-card"][data-card-index="0"]')!,
-    );
+    fireEvent.click(slotRedrawBtn);
     const card0AfterSlotRedraw = container
       .querySelector('[data-action="open-card"][data-card-index="0"]')!
       .getAttribute('data-card-id');

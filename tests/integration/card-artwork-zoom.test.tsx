@@ -50,13 +50,23 @@ describe('Integration — Full-Artwork Card Zoom Lightbox (003-card-image-zoom)'
     const zoomTrigger = detailDialog.querySelector<HTMLButtonElement>(
       '[data-action="zoom-artwork"]',
     )!;
-    expect(zoomTrigger.textContent).toContain('Ingrandisci');
+    expect(zoomTrigger.textContent?.trim()).toBe('');
+    expect(zoomTrigger.querySelector('.dialog-zoom-badge svg')).not.toBeNull();
+    expect(zoomTrigger.getAttribute('aria-label')).toContain(firstCard.title.it);
+    expect(zoomTrigger.getAttribute('title')).toContain(firstCard.title.it);
 
     // 1. Open via click & verify unobstructed image (zero ArtNouveauFrameSvg inside lightbox)
     fireEvent.click(zoomTrigger);
     expect(lightboxDialog.hasAttribute('open')).toBe(true);
     expect(detailDialog.hasAttribute('open')).toBe(true);
     expect(lightboxDialog.querySelector('.tarot-frame-svg')).toBeNull();
+    const lightboxClose = lightboxDialog.querySelector<HTMLButtonElement>(
+      '[data-action="close-lightbox"]',
+    )!;
+    expect(lightboxClose.textContent?.trim()).toBe('');
+    expect(lightboxClose.querySelector('svg')).not.toBeNull();
+    expect(lightboxClose.getAttribute('aria-label')).toBe('Chiudi vista ingrandita');
+    expect(lightboxClose.getAttribute('title')).toBe('Chiudi');
     expect(
       lightboxDialog.querySelector('.lightbox-artwork-img')?.getAttribute('src'),
     ).toBe(firstCard.imagePath);
@@ -169,13 +179,15 @@ describe('Integration — Full-Artwork Card Zoom Lightbox (003-card-image-zoom)'
     expect(lightboxDialog.querySelector('[data-action="lightbox-prev-card"]')).toBeNull();
     expect(lightboxDialog.querySelector('[data-action="lightbox-next-card"]')).toBeNull();
 
-    // Reset and deal 3 cards, switch to English
+    // Reset and deal 3 cards, switch to English via Settings
     fireEvent.keyDown(lightboxDialog, { key: 'Escape' });
     fireEvent.click(container.querySelector('[data-action="close-dialog"]')!);
     fireEvent.click(container.querySelector('[data-action="reset-reading"]')!);
+    fireEvent.click(container.querySelector('[data-mode="settings"]')!);
     fireEvent.click(
-      container.querySelector('[data-action="set-locale"][data-locale="en"]')!,
+      container.querySelector('[data-action="settings-set-locale"][data-locale="en"]')!,
     );
+    fireEvent.click(container.querySelector('[data-mode="reading"]')!);
     fireEvent.click(
       container.querySelector('[data-action="quick-deal"][data-count="3"]')!,
     );
@@ -191,14 +203,33 @@ describe('Integration — Full-Artwork Card Zoom Lightbox (003-card-image-zoom)'
     const zoomTrigger = container.querySelector<HTMLButtonElement>(
       '[data-action="zoom-artwork"]',
     )!;
-    expect(zoomTrigger.textContent).toContain('Full view');
+    expect(zoomTrigger.textContent?.trim()).toBe('');
+    expect(zoomTrigger.querySelector('.dialog-zoom-badge svg')).not.toBeNull();
+    expect(zoomTrigger.getAttribute('aria-label')).toContain('Enlarge full artwork');
+    expect(zoomTrigger.getAttribute('title')).toContain('Enlarge full artwork');
     fireEvent.click(zoomTrigger);
 
     expect(lightboxDialog.textContent).toContain('Card 1 of 3');
     expect(lightboxDialog.textContent).toContain(card0.title.en);
 
+    // Lightbox Prev/Next controls are crisp icon-only buttons with localized tooltips
+    const lbPrev = lightboxDialog.querySelector<HTMLButtonElement>(
+      '[data-action="lightbox-prev-card"]',
+    )!;
+    const lbNext = lightboxDialog.querySelector<HTMLButtonElement>(
+      '[data-action="lightbox-next-card"]',
+    )!;
+    expect(lbPrev.textContent?.trim()).toBe('');
+    expect(lbPrev.querySelector('svg')).not.toBeNull();
+    expect(lbPrev.getAttribute('aria-label')).toBe('Previous card');
+    expect(lbPrev.getAttribute('title')).toBe('Previous card');
+    expect(lbNext.textContent?.trim()).toBe('');
+    expect(lbNext.querySelector('svg')).not.toBeNull();
+    expect(lbNext.getAttribute('aria-label')).toBe('Next card');
+    expect(lbNext.getAttribute('title')).toBe('Next card');
+
     // Step Next via button → card 2
-    fireEvent.click(lightboxDialog.querySelector('[data-action="lightbox-next-card"]')!);
+    fireEvent.click(lbNext);
     expect(lightboxDialog.textContent).toContain('Card 2 of 3');
     expect(lightboxDialog.textContent).toContain(card1.title.en);
 

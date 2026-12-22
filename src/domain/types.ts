@@ -1,5 +1,7 @@
 export type Locale = 'it' | 'en';
 
+export type AppMode = 'reading' | 'album' | 'settings';
+
 export interface LocalizedCopy<T> {
   readonly it: T;
   readonly en: T;
@@ -95,4 +97,5 @@ export interface PersistedReadingV1 {
   readonly modifiers?: readonly (ModifierId | null)[];
   readonly revealed?: readonly boolean[];
   readonly dealFaceDown?: boolean;
+  readonly reduceMotion?: boolean;
 }

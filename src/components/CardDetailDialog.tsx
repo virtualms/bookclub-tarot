@@ -12,6 +12,13 @@ import {
 } from '../motion/presets';
 import { ModalDialog } from './ModalDialog';
 import { ArtNouveauFrameSvg } from './artwork/ArtNouveauFrameSvg';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  ExpandIcon,
+  RedrawIcon,
+} from './icons/UiIcons';
 
 export interface CardDetailDialogProps {
   readonly state: ReadingState;
@@ -147,9 +154,10 @@ export function CardDetailDialog({
             className="dialog-close-btn"
             data-action="close-dialog"
             aria-label={copy.closeLabel}
+            title={copy.closeLabel}
             onClick={onClose}
           >
-            ✕ {copy.closeLabel}
+            <CloseIcon size={18} />
           </button>
         </div>
 
@@ -168,6 +176,7 @@ export function CardDetailDialog({
                 className="dialog-card-frame dialog-card-frame--interactive"
                 data-action="zoom-artwork"
                 aria-label={copy.zoomArtworkAria(card.title[locale])}
+                title={copy.zoomArtworkAria(card.title[locale])}
                 onClick={onZoomArtwork}
               >
                 <img
@@ -181,8 +190,8 @@ export function CardDetailDialog({
                   onError={() => setBrokenCardId(card.id)}
                 />
                 <ArtNouveauFrameSvg />
-                <span className="dialog-zoom-cue" aria-hidden="true">
-                  ⤢ {copy.zoomArtworkCue}
+                <span className="dialog-zoom-badge" aria-hidden="true">
+                  <ExpandIcon size={16} />
                 </span>
               </button>
 
@@ -194,7 +203,7 @@ export function CardDetailDialog({
                 aria-label={copy.redrawCardAria(slot.position, card.title[locale])}
                 onClick={handleRedrawClick}
               >
-                <span aria-hidden="true">↻</span>
+                <RedrawIcon size={16} className="btn__icon-svg--refresh" />
                 <span>{copy.redrawDetailCta}</span>
               </button>
             </div>
@@ -286,9 +295,7 @@ export function CardDetailDialog({
                     </span>
                     <p className="modifier-active-cue">{activeMod.cue[locale]}</p>
                   </motion.div>
-                ) : (
-                  <p className="modifier-section-hint">{copy.modifierSectionHint}</p>
-                )}
+                ) : null}
               </section>
 
               <section aria-labelledby="dialog-hints-heading">
@@ -348,19 +355,23 @@ export function CardDetailDialog({
           <div className="dialog-footer">
             <button
               type="button"
-              className="btn btn--secondary"
+              className="btn btn--secondary btn--icon dialog-nav-btn"
               data-action="prev-card"
+              aria-label={copy.prevCardLabel}
+              title={copy.prevCardLabel}
               onClick={() => onStep(-1)}
             >
-              ← {copy.prevCardLabel}
+              <ChevronLeftIcon size={18} />
             </button>
             <button
               type="button"
-              className="btn btn--secondary"
+              className="btn btn--secondary btn--icon dialog-nav-btn"
               data-action="next-card"
+              aria-label={copy.nextCardLabel}
+              title={copy.nextCardLabel}
               onClick={() => onStep(1)}
             >
-              {copy.nextCardLabel} →
+              <ChevronRightIcon size={18} />
             </button>
           </div>
         ) : null}

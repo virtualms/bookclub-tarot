@@ -17,7 +17,7 @@ function createMemoryStorage(initial: Record<string, string> = {}) {
 }
 
 describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
-  it('defaults to Italian, empty spread, and face-up mode when storage is empty', () => {
+  it('defaults to Italian, empty spread, face-up mode, and full motion when storage is empty', () => {
     const storage = createMemoryStorage();
     expect(loadReadingSession(storage)).toEqual({
       locale: 'it',
@@ -25,15 +25,17 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
       modifiers: [],
       revealed: [],
       dealFaceDown: false,
+      reduceMotion: false,
     });
   });
 
-  it('saves and restores a valid PersistedReadingV1 payload including modifiers, revealed flags, and dealFaceDown', () => {
+  it('saves and restores a valid PersistedReadingV1 payload including modifiers, revealed flags, dealFaceDown, and reduceMotion', () => {
     const storage = createMemoryStorage();
     const ok = saveReadingSession(
       {
         locale: 'en',
         dealFaceDown: true,
+        reduceMotion: true,
         drawn: [
           { position: 1, cardId: '09-hermit', modifierId: null, revealed: false },
           {
@@ -54,10 +56,11 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
       modifiers: [null, 'turning-point'],
       revealed: [false, true],
       dealFaceDown: true,
+      reduceMotion: true,
     });
   });
 
-  it('loads legacy PersistedReadingV1 payloads without revealed or dealFaceDown as all revealed and face-up', () => {
+  it('loads legacy PersistedReadingV1 payloads without revealed, dealFaceDown, or reduceMotion safely', () => {
     const legacyRaw = JSON.stringify({
       version: 1,
       locale: 'it',
@@ -72,6 +75,7 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
       modifiers: ['setting', null],
       revealed: [true, true],
       dealFaceDown: false,
+      reduceMotion: false,
     });
   });
 
@@ -85,6 +89,7 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
           modifiers: (string | null)[];
           revealed: boolean[];
           dealFaceDown: boolean;
+          reduceMotion: boolean;
         },
       ]
     > = [
@@ -96,6 +101,7 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
           modifiers: [],
           revealed: [],
           dealFaceDown: false,
+          reduceMotion: false,
         },
       ],
       [
@@ -106,6 +112,7 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
           modifiers: [],
           revealed: [],
           dealFaceDown: false,
+          reduceMotion: false,
         },
       ],
       [
@@ -120,6 +127,7 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
           modifiers: [],
           revealed: [],
           dealFaceDown: false,
+          reduceMotion: false,
         },
       ],
       [
@@ -134,6 +142,7 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
           modifiers: [],
           revealed: [],
           dealFaceDown: false,
+          reduceMotion: false,
         },
       ],
       [
@@ -155,6 +164,7 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
           modifiers: [],
           revealed: [],
           dealFaceDown: false,
+          reduceMotion: false,
         },
       ],
       [
@@ -169,6 +179,7 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
           modifiers: [null],
           revealed: [true],
           dealFaceDown: false,
+          reduceMotion: false,
         },
       ],
       [
@@ -179,6 +190,7 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
           modifiers: ['bogus-modifier', 'tension'],
           revealed: [false, 'invalid'],
           dealFaceDown: 'yes',
+          reduceMotion: 'always',
         }),
         {
           locale: 'it',
@@ -186,6 +198,7 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
           modifiers: [null, 'tension'],
           revealed: [false, true],
           dealFaceDown: false,
+          reduceMotion: false,
         },
       ],
     ];
@@ -212,6 +225,7 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
       modifiers: [],
       revealed: [],
       dealFaceDown: false,
+      reduceMotion: false,
     });
     expect(
       saveReadingSession(

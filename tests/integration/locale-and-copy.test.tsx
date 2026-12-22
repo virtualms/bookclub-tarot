@@ -15,6 +15,16 @@ function createMemoryStorage() {
   };
 }
 
+function switchLocaleViaSettings(container: HTMLElement, locale: 'it' | 'en') {
+  fireEvent.click(container.querySelector('[data-mode="settings"]')!);
+  fireEvent.click(
+    container.querySelector(
+      `[data-action="settings-set-locale"][data-locale="${locale}"]`,
+    )!,
+  );
+  fireEvent.click(container.querySelector('[data-mode="reading"]')!);
+}
+
 afterEach(() => {
   cleanup();
 });
@@ -26,11 +36,24 @@ describe('Integration — Bilingual IT/EN Switching, Reload Persistence & Copy G
 
     expect(document.documentElement.lang).toBe('it');
     expect(container.querySelector('h1')?.textContent?.trim()).toBe('Book Club Tarot');
+    expect(container.querySelector('footer.tarot-footer')).toBeNull();
+    expect(container.querySelector('.lang-switch')).toBeNull();
+    expect(container.textContent).not.toContain('22 Arcani Maggiori per lettori curiosi');
+    expect(container.textContent).not.toContain('Tocca per pescare');
 
     // Deal 3 cards and open the first card
     fireEvent.click(
       container.querySelector('[data-action="quick-deal"][data-count="3"]')!,
     );
+
+    // Retained domain-specific labels remain visible in Italian
+    expect(
+      container.querySelector('[data-action="toggle-face-down"]')?.textContent,
+    ).toContain('Pesca coperte');
+    expect(
+      container.querySelector('[data-action="pick-table-icebreaker"]')?.textContent,
+    ).toContain('Spunto casuale');
+
     const firstBtn = container.querySelector<HTMLButtonElement>(
       '[data-action="open-card"][data-card-index="0"]',
     )!;
@@ -40,15 +63,52 @@ describe('Integration — Bilingual IT/EN Switching, Reload Persistence & Copy G
 
     const dialog = container.querySelector<HTMLDialogElement>('dialog.tarot-dialog')!;
     expect(dialog.querySelector('h2')?.textContent?.trim()).toBe(firstCard.title.it);
+    expect(dialog.querySelector('.modifier-section-hint')).toBeNull();
+    expect(
+      dialog.querySelector('[data-action="redraw-detail-card"]')?.textContent,
+    ).toContain('Ripesca carta');
+    expect(
+      dialog.querySelector('[data-action="close-dialog"]')?.getAttribute('title'),
+    ).toBe('Chiudi');
 
-    // Switch language to English while spread and dialog are active
-    fireEvent.click(
-      container.querySelector('[data-action="set-locale"][data-locale="en"]')!,
-    );
+    // Switch language to English via Settings, return to Reading, and reopen card 0
+    switchLocaleViaSettings(container, 'en');
     expect(document.documentElement.lang).toBe('en');
     expect(container.querySelector('h1')?.textContent?.trim()).toBe('Bookclub Tarot');
+    expect(container.querySelector('footer.tarot-footer')).toBeNull();
+    expect(container.textContent).not.toContain('Tap to draw');
+    expect(container.textContent).not.toContain('View hints');
     expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(3);
+
+    fireEvent.click(
+      container.querySelector('[data-action="open-card"][data-card-index="0"]')!,
+    );
     expect(dialog.querySelector('h2')?.textContent?.trim()).toBe(firstCard.title.en);
+
+    // Icon-only tooltips & aria-labels and retained domain labels update live to English
+    expect(
+      dialog.querySelector('[data-action="close-dialog"]')?.getAttribute('title'),
+    ).toBe('Close');
+    expect(dialog.querySelector('[data-action="prev-card"]')?.getAttribute('title')).toBe(
+      'Previous card',
+    );
+    expect(dialog.querySelector('[data-action="next-card"]')?.getAttribute('title')).toBe(
+      'Next card',
+    );
+    expect(
+      dialog.querySelector('[data-action="redraw-detail-card"]')?.textContent,
+    ).toContain('Redraw card');
+    expect(
+      container.querySelector('[data-action="toggle-face-down"]')?.textContent,
+    ).toContain('Deal face-down');
+    expect(
+      container.querySelector('[data-action="pick-table-icebreaker"]')?.textContent,
+    ).toContain('Random Icebreaker');
+    expect(
+      container
+        .querySelector('[data-action="redraw-card"][data-card-index="0"]')
+        ?.getAttribute('title'),
+    ).toBe('Redraw');
 
     // Simulate page reload into a fresh React mount with the same storage
     unmount();
@@ -128,17 +188,29 @@ describe('Integration — Bilingual IT/EN Switching, Reload Persistence & Copy G
         'dialog.tarot-dialog--compact',
       );
       expect(fallbackDialog?.hasAttribute('open')).toBe(true);
+      const closeBtn = fallbackDialog?.querySelector<HTMLButtonElement>(
+        '[data-action="close-fallback"]',
+      );
+      expect(closeBtn?.textContent?.trim()).toBe('');
+      expect(closeBtn?.querySelector('svg')).not.toBeNull();
+      expect(closeBtn?.getAttribute('aria-label')).toBe('Chiudi');
+      expect(closeBtn?.getAttribute('title')).toBe('Chiudi');
       const textarea =
         fallbackDialog?.querySelector<HTMLTextAreaElement>('.fallback-textarea');
       expect(textarea?.value).toContain('Tarocchi del Book Club');
     });
 
-    // Switch language while fallback dialog is open and verify content updates seamlessly
-    fireEvent.click(
-      container.querySelector('[data-action="set-locale"][data-locale="en"]')!,
-    );
-    const textarea = container.querySelector<HTMLTextAreaElement>('.fallback-textarea');
-    expect(textarea?.value).toContain('Bookclub Tarot');
+    // Switch language to English via Settings and reopen copy fallback dialog to verify English copy & tooltip
+    fireEvent.click(container.querySelector('[data-action="close-fallback"]')!);
+    switchLocaleViaSettings(container, 'en');
+    fireEvent.click(container.querySelector('[data-action="copy-guide"]')!);
+    await waitFor(() => {
+      const textarea = container.querySelector<HTMLTextAreaElement>('.fallback-textarea');
+      expect(textarea?.value).toContain('Bookclub Tarot');
+    });
+    expect(
+      container.querySelector('[data-action="close-fallback"]')?.getAttribute('title'),
+    ).toBe('Close');
   });
 
   it('recovers silently to an empty Italian table when stored session JSON is corrupted', () => {
@@ -148,9 +220,12 @@ describe('Integration — Bilingual IT/EN Switching, Reload Persistence & Copy G
     const { container } = render(<BookclubTarotApp storage={storage} />);
     expect(document.documentElement.lang).toBe('it');
     expect(container.querySelector('[data-testid="drawn-counter"]')).toBeNull();
-    expect(container.querySelector('[data-testid="deck-cue"]')?.textContent).toContain(
-      'Tocca per pescare',
-    );
+    expect(container.querySelector('[data-testid="deck-cue"]')).toBeNull();
+    expect(
+      container
+        .querySelector('.deck-stack-btn[data-action="draw-one"]')
+        ?.getAttribute('aria-label'),
+    ).toContain('Pesca la prossima');
     expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(0);
   });
 });

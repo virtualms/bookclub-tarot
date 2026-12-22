@@ -5,6 +5,7 @@ import { getModifierById } from '../data/positions';
 import type { IcebreakerPromptRef } from '../domain/icebreaker';
 import type { DrawnSlot, Locale } from '../domain/types';
 import { ICEBREAKER_SPOTLIGHT_VARIANTS } from '../motion/presets';
+import { CloseIcon } from './icons/UiIcons';
 
 export interface IcebreakerSpotlightProps {
   readonly locale: Locale;
@@ -53,24 +54,37 @@ export function IcebreakerSpotlight({
           animate="animate"
           exit="exit"
         >
-          <div className="icebreaker-spotlight__meta">
-            <span className="icebreaker-spotlight__eyebrow">
-              <span aria-hidden="true">✦</span> {copy.icebreakerEyebrow}
-            </span>
-            <span
-              className="icebreaker-spotlight__source"
-              data-testid="icebreaker-spotlight-source"
-            >
-              0{slot.position} · {card.numeral} · {card.title[locale]}
-            </span>
-            {activeMod ? (
-              <span
-                className="icebreaker-spotlight__lens"
-                data-testid="icebreaker-spotlight-lens"
-              >
-                ✦ {activeMod.label[locale]}
+          <div className="icebreaker-spotlight__head">
+            <div className="icebreaker-spotlight__meta">
+              <span className="icebreaker-spotlight__eyebrow">
+                <span aria-hidden="true">✦</span> {copy.icebreakerEyebrow}
               </span>
-            ) : null}
+              <span
+                className="icebreaker-spotlight__source"
+                data-testid="icebreaker-spotlight-source"
+              >
+                0{slot.position} · {card.numeral} · {card.title[locale]}
+              </span>
+              {activeMod ? (
+                <span
+                  className="icebreaker-spotlight__lens"
+                  data-testid="icebreaker-spotlight-lens"
+                >
+                  ✦ {activeMod.label[locale]}
+                </span>
+              ) : null}
+            </div>
+
+            <button
+              type="button"
+              className="dialog-close-btn icebreaker-spotlight__dismiss"
+              data-action="icebreaker-dismiss"
+              aria-label={copy.closeLabel}
+              title={copy.closeLabel}
+              onClick={onDismiss}
+            >
+              <CloseIcon size={18} />
+            </button>
           </div>
 
           <blockquote
@@ -98,14 +112,6 @@ export function IcebreakerSpotlight({
               onClick={onOpenCard}
             >
               {copy.icebreakerOpenCardCta}
-            </button>
-            <button
-              type="button"
-              className="btn btn--ghost icebreaker-spotlight__btn"
-              data-action="icebreaker-dismiss"
-              onClick={onDismiss}
-            >
-              ✕ {copy.icebreakerDismissCta}
             </button>
           </div>
         </motion.section>

@@ -63,6 +63,8 @@ export interface UseReadingSessionOptions {
 
 export interface UseReadingSessionResult {
   readonly state: ReadingState;
+  readonly reduceMotion: boolean;
+  readonly shareHydrationVersion: number;
   readonly isArtworkZoomed: boolean;
   readonly isPresentationMode: boolean;
   readonly tableIcebreaker: IcebreakerPromptRef | null;
@@ -79,6 +81,7 @@ export interface UseReadingSessionResult {
   readonly drawOne: () => void;
   readonly quickDeal: (count: SlotNumber) => void;
   readonly toggleDealFaceDown: () => void;
+  readonly toggleReduceMotion: () => void;
   readonly revealOne: (index: number) => void;
   readonly revealAll: () => void;
   readonly redrawOne: (index: number) => void;
@@ -98,6 +101,7 @@ export interface UseReadingSessionResult {
   readonly exitPresentationMode: () => void;
   readonly reset: () => void;
   readonly changeLocale: (locale: Locale) => void;
+  readonly announceMessage: (message: string) => void;
   readonly copyGuide: () => Promise<void>;
   readonly shareSpread: () => Promise<void>;
   readonly closeFallback: () => void;
@@ -107,6 +111,8 @@ export interface UseReadingSessionResult {
 
 interface SessionReducerState {
   readonly reading: ReadingState;
+  readonly reduceMotion: boolean;
+  readonly shareHydrationVersion: number;
   readonly isArtworkZoomed: boolean;
   readonly isPresentationMode: boolean;
   readonly tableIcebreaker: IcebreakerPromptRef | null;
@@ -132,6 +138,7 @@ type SessionAction =
       readonly rng?: RandomGenerator;
     }
   | { readonly type: 'TOGGLE_DEAL_FACE_DOWN' }
+  | { readonly type: 'TOGGLE_REDUCE_MOTION' }
   | { readonly type: 'REVEAL_CARD'; readonly index: number }
   | { readonly type: 'REVEAL_ALL' }
   | {
@@ -182,7 +189,8 @@ type SessionAction =
       readonly status: ShareStatus;
       readonly message?: string;
     }
-  | { readonly type: 'DISMISS_SHARE_NOTICE' };
+  | { readonly type: 'DISMISS_SHARE_NOTICE' }
+  | { readonly type: 'ANNOUNCE'; readonly message: string };
 
 function nextAnnouncement(prev: LiveAnnouncement, message: string): LiveAnnouncement {
   return { id: prev.id + 1, message };
@@ -209,10 +217,13 @@ function createInitialSessionState(
 ): SessionReducerState {
   const incomingHash = shareHash !== undefined ? shareHash : getDefaultShareHash();
   const decoded = decodeShareHash(incomingHash);
+  const restored = loadReadingSession(storage);
 
   if (decoded.kind === 'ok' || decoded.kind === 'partial') {
     return {
       reading: createInitialReadingState(decoded.payload, rng),
+      reduceMotion: restored.reduceMotion,
+      shareHydrationVersion: 0,
       isArtworkZoomed: false,
       isPresentationMode: false,
       tableIcebreaker: null,
@@ -231,13 +242,14 @@ function createInitialSessionState(
     };
   }
 
-  const restored = loadReadingSession(storage);
   if (decoded.kind === 'invalid') {
     return {
       reading: createInitialReadingState(
         { locale: restored.locale, dealFaceDown: restored.dealFaceDown },
         rng,
       ),
+      reduceMotion: restored.reduceMotion,
+      shareHydrationVersion: 0,
       isArtworkZoomed: false,
       isPresentationMode: false,
       tableIcebreaker: null,
@@ -258,6 +270,8 @@ function createInitialSessionState(
 
   return {
     reading: createInitialReadingState(restored, rng),
+    reduceMotion: restored.reduceMotion,
+    shareHydrationVersion: 0,
     isArtworkZoomed: false,
     isPresentationMode: false,
     tableIcebreaker: null,
@@ -363,6 +377,19 @@ function sessionReducer(
         announcement: nextAnnouncement(
           current.announcement,
           copy.announceDealFaceDownToggled(nextEnabled),
+        ),
+      };
+    }
+
+    case 'TOGGLE_REDUCE_MOTION': {
+      const nextReduceMotion = !current.reduceMotion;
+      return {
+        ...current,
+        reduceMotion: nextReduceMotion,
+        mutationVersion: current.mutationVersion + 1,
+        announcement: nextAnnouncement(
+          current.announcement,
+          copy.announceReduceMotionToggled(nextReduceMotion),
         ),
       };
     }
@@ -786,6 +813,8 @@ function sessionReducer(
       const nextReading = resetReading(reading, action.rng);
       return {
         reading: nextReading,
+        reduceMotion: current.reduceMotion,
+        shareHydrationVersion: current.shareHydrationVersion,
         isArtworkZoomed: false,
         isPresentationMode: false,
         tableIcebreaker: null,
@@ -815,6 +844,7 @@ function sessionReducer(
         return {
           ...current,
           reading: nextReading,
+          shareHydrationVersion: current.shareHydrationVersion + 1,
           isArtworkZoomed: false,
           isPresentationMode:
             nextReading.drawn.length === 0 ? false : current.isPresentationMode,
@@ -837,6 +867,7 @@ function sessionReducer(
           { locale: reading.locale, dealFaceDown: reading.dealFaceDown },
           action.rng,
         ),
+        shareHydrationVersion: current.shareHydrationVersion + 1,
         isArtworkZoomed: false,
         isPresentationMode: false,
         tableIcebreaker: null,
@@ -899,6 +930,13 @@ function sessionReducer(
         shareNotice: null,
       };
     }
+
+    case 'ANNOUNCE': {
+      return {
+        ...current,
+        announcement: nextAnnouncement(current.announcement, action.message),
+      };
+    }
   }
 }
 
@@ -925,16 +963,23 @@ export function useReadingSession(
     if (!hasMountedRef.current) {
       hasMountedRef.current = true;
       if (session.hydratedFromShare) {
-        saveReadingSession(session.reading, storage);
+        saveReadingSession(
+          { ...session.reading, reduceMotion: session.reduceMotion },
+          storage,
+        );
       }
       return;
     }
 
-    saveReadingSession(session.reading, storage);
+    saveReadingSession(
+      { ...session.reading, reduceMotion: session.reduceMotion },
+      storage,
+    );
   }, [
     session.reading.locale,
     session.reading.drawn,
     session.reading.dealFaceDown,
+    session.reduceMotion,
     session.hydratedFromShare,
     storage,
     session.reading,
@@ -1004,6 +1049,10 @@ export function useReadingSession(
 
   const toggleDealFaceDown = useCallback(() => {
     dispatch({ type: 'TOGGLE_DEAL_FACE_DOWN' });
+  }, []);
+
+  const toggleReduceMotion = useCallback(() => {
+    dispatch({ type: 'TOGGLE_REDUCE_MOTION' });
   }, []);
 
   const revealOne = useCallback((index: number) => {
@@ -1088,6 +1137,10 @@ export function useReadingSession(
     dispatch({ type: 'SET_LOCALE', locale });
   }, []);
 
+  const announceMessage = useCallback((message: string) => {
+    dispatch({ type: 'ANNOUNCE', message });
+  }, []);
+
   const copyGuide = useCallback(async () => {
     const latest = stateRef.current;
     if (!latest.drawn.some((slot) => slot.revealed)) return;
@@ -1164,6 +1217,8 @@ export function useReadingSession(
 
   return {
     state: session.reading,
+    reduceMotion: session.reduceMotion,
+    shareHydrationVersion: session.shareHydrationVersion,
     isArtworkZoomed: session.isArtworkZoomed,
     isPresentationMode: session.isPresentationMode,
     tableIcebreaker: session.tableIcebreaker,
@@ -1180,6 +1235,7 @@ export function useReadingSession(
     drawOne,
     quickDeal,
     toggleDealFaceDown,
+    toggleReduceMotion,
     revealOne,
     revealAll,
     redrawOne,
@@ -1199,6 +1255,7 @@ export function useReadingSession(
     exitPresentationMode,
     reset,
     changeLocale,
+    announceMessage,
     copyGuide,
     shareSpread,
     closeFallback,

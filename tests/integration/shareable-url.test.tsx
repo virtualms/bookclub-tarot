@@ -51,9 +51,11 @@ describe('Integration — Shareable Reading Link (US1)', () => {
     );
     fireEvent.click(container.querySelector('[data-action="toggle-face-down"]')!);
     fireEvent.click(container.querySelector('.deck-stack-btn[data-action="draw-one"]')!);
+    fireEvent.click(container.querySelector('[data-mode="settings"]')!);
     fireEvent.click(
-      container.querySelector('[data-action="set-locale"][data-locale="en"]')!,
+      container.querySelector('[data-action="settings-set-locale"][data-locale="en"]')!,
     );
+    fireEvent.click(container.querySelector('[data-mode="reading"]')!);
 
     const shareBtn = container.querySelector<HTMLButtonElement>(
       '[data-action="share-spread"]',
@@ -151,12 +153,19 @@ describe('Integration — Shareable Reading Link (US1)', () => {
 
     const notice = container.querySelector('[data-testid="share-invalid-notice"]');
     expect(notice).not.toBeNull();
+    const dismissNoticeBtn = notice!.querySelector<HTMLButtonElement>(
+      '[data-action="dismiss-share-notice"]',
+    )!;
+    expect(dismissNoticeBtn.textContent?.trim()).toBe('');
+    expect(dismissNoticeBtn.querySelector('svg')).not.toBeNull();
+    expect(dismissNoticeBtn.getAttribute('aria-label')).toBe('Chiudi avviso');
+    expect(dismissNoticeBtn.getAttribute('title')).toBe('Chiudi avviso');
     const openCards = container.querySelectorAll('[data-action="open-card"]');
     expect(openCards).toHaveLength(2);
     expect(openCards[0]?.getAttribute('data-card-id')).toBe('00-fool');
     expect(openCards[1]?.getAttribute('data-card-id')).toBe('16-tower');
 
-    fireEvent.click(container.querySelector('[data-action="dismiss-share-notice"]')!);
+    fireEvent.click(dismissNoticeBtn);
     await waitFor(() => {
       expect(container.querySelector('[data-testid="share-invalid-notice"]')).toBeNull();
     });

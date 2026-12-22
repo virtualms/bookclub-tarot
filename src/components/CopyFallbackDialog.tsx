@@ -4,6 +4,7 @@ import { getUiCopy } from '../data/i18n';
 import type { Locale } from '../domain/types';
 import { DIALOG_SURFACE_VARIANTS } from '../motion/presets';
 import { ModalDialog } from './ModalDialog';
+import { CloseIcon } from './icons/UiIcons';
 
 export interface CopyFallbackDialogProps {
   readonly open: boolean;
@@ -56,9 +57,10 @@ export function CopyFallbackDialog({
             className="dialog-close-btn"
             data-action="close-fallback"
             aria-label={copy.closeLabel}
+            title={copy.closeLabel}
             onClick={onClose}
           >
-            ✕ {copy.closeLabel}
+            <CloseIcon size={18} />
           </button>
         </div>
 

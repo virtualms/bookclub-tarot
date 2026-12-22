@@ -76,10 +76,8 @@ describe('Integration — Non-Flicker Motion Stability & Modular Customization (
       container.querySelector('[data-action="open-card"][data-card-index="0"]'),
     ).toBe(firstCardBtn);
 
-    // Switch locale and confirm card 1 button DOM node is preserved in place
-    fireEvent.click(
-      container.querySelector('[data-action="set-locale"][data-locale="en"]')!,
-    );
+    // Toggle deal face-down switch and confirm card 1 button DOM node is preserved in place
+    fireEvent.click(container.querySelector('[data-action="toggle-face-down"]')!);
     expect(
       container.querySelector('[data-action="open-card"][data-card-index="0"]'),
     ).toBe(firstCardBtn);

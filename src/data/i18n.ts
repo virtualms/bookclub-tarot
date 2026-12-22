@@ -4,18 +4,44 @@ export interface UiDictionary {
   readonly appTitle: string;
   readonly appSubtitle: string;
   readonly languageLabel: string;
+  readonly modeNavAria: string;
+  readonly modeReadingLabel: string;
+  readonly modeAlbumLabel: string;
+  readonly modeSettingsLabel: string;
+  readonly albumTitle: string;
+  readonly albumSubtitle: string;
+  readonly albumSearchLabel: string;
+  readonly albumSearchPlaceholder: string;
+  readonly albumClearSearchAria: string;
+  readonly albumCountSummary: (visible: number, total: number) => string;
+  readonly albumEmptyTitle: string;
+  readonly albumEmptyHint: string;
+  readonly albumResetFilterCta: string;
+  readonly albumCardAria: (numeral: string, title: string) => string;
+  readonly albumPositionBadge: (current: number, total: number) => string;
+  readonly settingsTitle: string;
+  readonly settingsSubtitle: string;
+  readonly settingsLanguageHeading: string;
+  readonly settingsLanguageDesc: string;
+  readonly settingsLanguageIt: string;
+  readonly settingsLanguageEn: string;
+  readonly settingsDealingHeading: string;
+  readonly settingsDealingDesc: string;
+  readonly settingsMotionHeading: string;
+  readonly settingsMotionLabel: string;
+  readonly settingsMotionDesc: string;
+  readonly settingsSessionHeading: string;
+  readonly settingsSessionStatus: (drawn: number, max: number) => string;
+  readonly settingsAboutHeading: string;
+  readonly settingsAboutDesc: string;
   readonly deckRegionLabel: string;
   readonly spreadRegionLabel: string;
   readonly deckHeading: string;
-  readonly deckDrawCue: string;
-  readonly deckFullCue: string;
   readonly drawCardAria: string;
   readonly deckLimitReached: string;
   readonly quickDealLabel: string;
   readonly quickDealOption: (count: number) => string;
   readonly quickDealAria: (count: number) => string;
-  readonly clickCardCue: string;
-  readonly emptySlotCue: string;
   readonly emptySlotDrawAria: (position: number) => string;
   readonly cardAriaLabel: (
     position: number,
@@ -27,7 +53,6 @@ export interface UiDictionary {
   readonly emptySlotLabel: (position: number) => string;
   readonly dealFaceDownLabel: string;
   readonly revealAllCta: string;
-  readonly revealCardCue: string;
   readonly redrawCardCta: string;
   readonly redrawCardAria: (position: number, title: string) => string;
   readonly redrawDetailCta: string;
@@ -45,14 +70,12 @@ export interface UiDictionary {
   readonly icebreakerEyebrow: string;
   readonly icebreakerAnotherCta: string;
   readonly icebreakerOpenCardCta: string;
-  readonly icebreakerDismissCta: string;
   readonly cardIcebreakerCta: string;
   readonly cardIcebreakerAria: (title: string) => string;
   readonly cardIcebreakerBadge: string;
   readonly presentationModeCta: string;
   readonly presentationModeAria: string;
   readonly presentationBarLabel: string;
-  readonly presentationExitCta: string;
   readonly presentationExitAria: string;
   readonly modifierPlaceholder: string;
   readonly modifierSelectAria: (position: number, cardTitle: string) => string;
@@ -60,7 +83,6 @@ export interface UiDictionary {
   readonly modifierRandomAria: (cardTitle: string) => string;
   readonly modifierClearCta: string;
   readonly modifierSectionHeading: string;
-  readonly modifierSectionHint: string;
   readonly modifierActivePrefix: string;
   readonly newReadingCta: string;
   readonly copyGuideCta: string;
@@ -72,7 +94,6 @@ export interface UiDictionary {
   readonly prevCardLabel: string;
   readonly nextCardLabel: string;
   readonly dialogPositionBadge: (current: number, total: number) => string;
-  readonly zoomArtworkCue: string;
   readonly zoomArtworkAria: (title: string) => string;
   readonly lightboxCloseAria: string;
   readonly lightboxArtworkClickAria: (title: string) => string;
@@ -86,7 +107,6 @@ export interface UiDictionary {
   readonly guideModifierLabel: string;
   readonly guideKeywordsLabel: string;
   readonly guideHintsLabel: string;
-  readonly footerNote: string;
   readonly announceDrawn: (title: string, count: number, max: number) => string;
   readonly announceDealt: (count: number, max: number) => string;
   readonly announceReset: string;
@@ -104,6 +124,8 @@ export interface UiDictionary {
   ) => string;
   readonly announceIcebreaker: (title: string, prompt: string) => string;
   readonly announcePresentationMode: (active: boolean) => string;
+  readonly announceReduceMotionToggled: (enabled: boolean) => string;
+  readonly announceModeChanged: (modeLabel: string) => string;
 }
 
 export const UI_COPY: LocalizedCopy<UiDictionary> = {
@@ -112,11 +134,51 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     appSubtitle:
       'Pesca fino a cinque Arcani Maggiori per accendere la discussione letteraria.',
     languageLabel: 'Seleziona lingua',
+    modeNavAria: 'Modalità applicazione',
+    modeReadingLabel: 'Lettura Tarocchi',
+    modeAlbumLabel: 'Album',
+    modeSettingsLabel: 'Settings',
+    albumTitle: 'Album degli Arcani',
+    albumSubtitle:
+      'Esplora i 22 Arcani Maggiori con illustrazioni, significati narrativi e spunti di discussione.',
+    albumSearchLabel: 'Cerca carta per nome, numero o parola chiave',
+    albumSearchPlaceholder: 'Cerca per titolo, numero romano o parola chiave…',
+    albumClearSearchAria: 'Cancella ricerca',
+    albumCountSummary: (visible, total) =>
+      visible === total ? `${total} Arcani Maggiori` : `${visible} di ${total} carte`,
+    albumEmptyTitle: 'Nessun Arcano trovato',
+    albumEmptyHint:
+      'Prova con un altro titolo, numero romano o parola chiave letteraria.',
+    albumResetFilterCta: 'Mostra tutte le carte',
+    albumCardAria: (numeral, title) =>
+      `${numeral} ${title}. Premi per aprire illustrazione e spunti di discussione.`,
+    albumPositionBadge: (current, total) => `Arcano ${current} di ${total}`,
+    settingsTitle: 'Settings',
+    settingsSubtitle:
+      'Personalizza lingua, rituale di pesca, animazioni e sessione corrente.',
+    settingsLanguageHeading: 'Lingua',
+    settingsLanguageDesc:
+      'Scegli la lingua dell’interfaccia, delle carte e degli spunti di discussione.',
+    settingsLanguageIt: 'Italiano',
+    settingsLanguageEn: 'English',
+    settingsDealingHeading: 'Rituale di pesca',
+    settingsDealingDesc:
+      'Quando attivo, le nuove carte pescate compaiono coperte per una rivelazione graduale.',
+    settingsMotionHeading: 'Animazioni',
+    settingsMotionLabel: 'Riduci animazioni',
+    settingsMotionDesc:
+      'Disattiva transizioni decorative, sollevamenti e mescolamenti del mazzo oltre alle preferenze di sistema.',
+    settingsSessionHeading: 'Sessione di lettura',
+    settingsSessionStatus: (drawn, max) =>
+      drawn === 0
+        ? 'Nessuna carta sul tavolo in questo momento.'
+        : `${drawn} di ${max} carte attualmente sul tavolo.`,
+    settingsAboutHeading: 'Il mazzo del Book Club',
+    settingsAboutDesc:
+      '22 Arcani Maggiori illustrati in stile Midnight Celestial & Art Nouveau, con chiavi di lettura narrative e spunti bilingui salvati localmente nel browser.',
     deckRegionLabel: 'Comandi rapidi di lettura',
     spreadRegionLabel: 'Stesa delle carte pescate',
     deckHeading: 'Mazzo',
-    deckDrawCue: 'Tocca per pescare',
-    deckFullCue: 'Stesa completa',
     drawCardAria: 'Pesca la prossima carta dal mazzo dei Tarocchi',
     deckLimitReached:
       'Stesa completa (5 su 5) — avvia una Nuova Lettura per pescare ancora.',
@@ -126,8 +188,6 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
       count === 1
         ? 'Pesca subito 1 carta per iniziare'
         : `Pesca subito una stesa di ${count} carte`,
-    clickCardCue: 'Apri spunti',
-    emptySlotCue: 'Tocca per pescare',
     emptySlotDrawAria: (position) =>
       `Slot ${position} vuoto: premi per pescare la prossima carta`,
     cardAriaLabel: (position, numeral, title, modifierLabel) =>
@@ -138,7 +198,6 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     emptySlotLabel: (position) => `Slot ${position} in attesa`,
     dealFaceDownLabel: 'Pesca coperte',
     revealAllCta: 'Rivela tutte',
-    revealCardCue: 'Rivela',
     redrawCardCta: 'Ripesca',
     redrawCardAria: (position, title) =>
       `Sostituisci Carta ${position} (${title}) con una nuova carta`,
@@ -159,7 +218,6 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     icebreakerEyebrow: 'Rompighiaccio',
     icebreakerAnotherCta: 'Un altro spunto',
     icebreakerOpenCardCta: 'Apri carta',
-    icebreakerDismissCta: 'Chiudi',
     cardIcebreakerCta: 'Spunto casuale',
     cardIcebreakerAria: (title) =>
       `Evidenzia uno spunto di discussione casuale per ${title}`,
@@ -167,7 +225,6 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     presentationModeCta: 'Modalità Presentazione',
     presentationModeAria: 'Attiva la modalità presentazione a tavolo pulito',
     presentationBarLabel: 'Controlli modalità presentazione',
-    presentationExitCta: 'Esci',
     presentationExitAria: 'Esci dalla modalità presentazione e mostra tutti i controlli',
     modifierPlaceholder: '+ Modificatore',
     modifierSelectAria: (position, cardTitle) =>
@@ -177,8 +234,6 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
       `Estrai un modificatore narrativo casuale per ${cardTitle}`,
     modifierClearCta: 'Nessuno',
     modifierSectionHeading: 'Modificatore narrativo (opzionale)',
-    modifierSectionHint:
-      'Aggiungi o cambia una lente narrativa solo se si sposa bene con questa carta.',
     modifierActivePrefix: 'Modificatore',
     newReadingCta: 'Nuova Lettura',
     copyGuideCta: 'Copia Guida alla Discussione',
@@ -191,7 +246,6 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     prevCardLabel: 'Carta precedente',
     nextCardLabel: 'Carta successiva',
     dialogPositionBadge: (current, total) => `Carta ${current} di ${total}`,
-    zoomArtworkCue: 'Ingrandisci',
     zoomArtworkAria: (title) => `Ingrandisci l'illustrazione completa di ${title}`,
     lightboxCloseAria: 'Chiudi vista ingrandita',
     lightboxArtworkClickAria: (title) => `${title} — clicca per tornare ai dettagli`,
@@ -207,8 +261,6 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     guideModifierLabel: 'Modificatore',
     guideKeywordsLabel: 'Parole chiave',
     guideHintsLabel: 'Spunti di discussione',
-    footerNote:
-      '22 Arcani Maggiori per lettori curiosi · Clicca qualsiasi carta per spunti di discussione e aggiungi un modificatore narrativo quando vuoi.',
     announceDrawn: (title, count, max) =>
       `Pescata la carta ${title}. ${count} di ${max} carte sul tavolo.`,
     announceDealt: (count, max) =>
@@ -238,25 +290,65 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
       active
         ? 'Modalità presentazione attivata. Premi Esc o il pulsante Esci per tornare al tavolo completo.'
         : 'Modalità presentazione disattivata. Tutti i controlli del tavolo sono di nuovo visibili.',
+    announceReduceMotionToggled: (enabled) =>
+      enabled ? 'Animazioni ridotte attivate.' : 'Animazioni complete ripristinate.',
+    announceModeChanged: (modeLabel) => `Modalità attiva: ${modeLabel}.`,
   },
   en: {
     appTitle: 'Bookclub Tarot',
     appSubtitle:
       'Draw up to five Major Arcana cards to spark rich literary conversation.',
     languageLabel: 'Select language',
+    modeNavAria: 'Application modes',
+    modeReadingLabel: 'Tarot Reading',
+    modeAlbumLabel: 'Album',
+    modeSettingsLabel: 'Settings',
+    albumTitle: 'Arcana Album',
+    albumSubtitle:
+      'Explore all 22 Major Arcana with illustrations, narrative meanings, and discussion prompts.',
+    albumSearchLabel: 'Search card by title, numeral, or keyword',
+    albumSearchPlaceholder: 'Search by title, Roman numeral, or keyword…',
+    albumClearSearchAria: 'Clear search',
+    albumCountSummary: (visible, total) =>
+      visible === total ? `${total} Major Arcana` : `${visible} of ${total} cards`,
+    albumEmptyTitle: 'No Arcana found',
+    albumEmptyHint: 'Try a different title, Roman numeral, or literary keyword.',
+    albumResetFilterCta: 'Show all cards',
+    albumCardAria: (numeral, title) =>
+      `${numeral} ${title}. Activate to open illustration and discussion hints.`,
+    albumPositionBadge: (current, total) => `Arcana ${current} of ${total}`,
+    settingsTitle: 'Settings',
+    settingsSubtitle:
+      'Customize language, dealing ritual, animations, and your current session.',
+    settingsLanguageHeading: 'Language',
+    settingsLanguageDesc:
+      'Choose the language for the interface, card texts, and discussion prompts.',
+    settingsLanguageIt: 'Italiano',
+    settingsLanguageEn: 'English',
+    settingsDealingHeading: 'Dealing ritual',
+    settingsDealingDesc:
+      'When enabled, newly drawn cards land face-down for spoiler-safe group reveals.',
+    settingsMotionHeading: 'Animations',
+    settingsMotionLabel: 'Reduce animations',
+    settingsMotionDesc:
+      'Suppresses decorative transitions, card hover lifts, and deck riffle animations in addition to system settings.',
+    settingsSessionHeading: 'Reading session',
+    settingsSessionStatus: (drawn, max) =>
+      drawn === 0
+        ? 'No cards on the table right now.'
+        : `${drawn} of ${max} cards currently on the table.`,
+    settingsAboutHeading: 'About the Deck',
+    settingsAboutDesc:
+      '22 Major Arcana illustrated in Midnight Celestial & Art Nouveau style, with bilingual literary commentary and discussion prompts stored locally in your browser.',
     deckRegionLabel: 'Quick reading commands',
     spreadRegionLabel: 'Drawn tarot card spread',
     deckHeading: 'Deck',
-    deckDrawCue: 'Tap to draw',
-    deckFullCue: 'Spread full',
     drawCardAria: 'Draw the next card from the Tarot deck',
     deckLimitReached: 'Spread complete (5 of 5) — start a New Reading to draw again.',
     quickDealLabel: 'Quick spread:',
     quickDealOption: (count) => (count === 1 ? '1 card' : `${count} cards`),
     quickDealAria: (count) =>
       count === 1 ? 'Deal 1 card immediately' : `Deal a ${count}-card spread immediately`,
-    clickCardCue: 'View hints',
-    emptySlotCue: 'Tap to draw',
     emptySlotDrawAria: (position) =>
       `Empty slot ${position}: activate to draw the next card`,
     cardAriaLabel: (position, numeral, title, modifierLabel) =>
@@ -267,7 +359,6 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     emptySlotLabel: (position) => `Slot ${position} awaiting draw`,
     dealFaceDownLabel: 'Deal face-down',
     revealAllCta: 'Reveal All',
-    revealCardCue: 'Reveal',
     redrawCardCta: 'Redraw',
     redrawCardAria: (position, title) =>
       `Replace Card ${position} (${title}) with a new card`,
@@ -289,14 +380,12 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     icebreakerEyebrow: 'Icebreaker',
     icebreakerAnotherCta: 'Pick another',
     icebreakerOpenCardCta: 'Open card',
-    icebreakerDismissCta: 'Dismiss',
     cardIcebreakerCta: 'Random prompt',
     cardIcebreakerAria: (title) => `Highlight a random discussion prompt for ${title}`,
     cardIcebreakerBadge: 'Highlighted prompt',
     presentationModeCta: 'Presentation Mode',
     presentationModeAria: 'Enter clean-table presentation mode',
     presentationBarLabel: 'Presentation mode controls',
-    presentationExitCta: 'Exit',
     presentationExitAria: 'Exit presentation mode and restore table controls',
     modifierPlaceholder: '+ Modifier',
     modifierSelectAria: (position, cardTitle) =>
@@ -306,8 +395,6 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
       `Pick a random narrative modifier for ${cardTitle}`,
     modifierClearCta: 'None',
     modifierSectionHeading: 'Narrative Modifier (optional)',
-    modifierSectionHint:
-      'Attach or switch a narrative lens only when it pairs well with this card.',
     modifierActivePrefix: 'Modifier',
     newReadingCta: 'New Reading',
     copyGuideCta: 'Copy Discussion Guide',
@@ -320,7 +407,6 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     prevCardLabel: 'Previous card',
     nextCardLabel: 'Next card',
     dialogPositionBadge: (current, total) => `Card ${current} of ${total}`,
-    zoomArtworkCue: 'Full view',
     zoomArtworkAria: (title) => `Enlarge full artwork for ${title}`,
     lightboxCloseAria: 'Close enlarged view',
     lightboxArtworkClickAria: (title) => `${title} — click to return to details`,
@@ -335,8 +421,6 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     guideModifierLabel: 'Modifier',
     guideKeywordsLabel: 'Keywords',
     guideHintsLabel: 'Discussion hints',
-    footerNote:
-      '22 Major Arcana for curious readers · Click any drawn card for book discussion hints and attach an optional narrative modifier whenever you like.',
     announceDrawn: (title, count, max) =>
       `Drew ${title}. ${count} of ${max} cards on the table.`,
     announceDealt: (count, max) => `Spread dealt: ${count} of ${max} cards revealed.`,
@@ -362,6 +446,9 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
       active
         ? 'Presentation mode enabled. Press Escape or activate Exit to restore table controls.'
         : 'Presentation mode disabled. Full reading table controls restored.',
+    announceReduceMotionToggled: (enabled) =>
+      enabled ? 'Reduced animations enabled.' : 'Full animations restored.',
+    announceModeChanged: (modeLabel) => `Active mode: ${modeLabel}.`,
   },
 };
 

@@ -5,6 +5,7 @@ import { getModifierById } from '../data/positions';
 import type { DrawnSlot, Locale, ModifierId, SlotNumber } from '../domain/types';
 import { CardModifierBar } from './CardModifierBar';
 import { TarotCard } from './TarotCard';
+import { ArrowLeftIcon, ArrowRightIcon, RedrawIcon } from './icons/UiIcons';
 
 export interface SpreadSlotProps {
   readonly position: SlotNumber;
@@ -140,10 +141,11 @@ export function SpreadSlot({
                 data-action="move-card-left"
                 data-card-index={index}
                 aria-label={copy.moveCardLeftAria(position)}
+                title={copy.moveCardLeftAria(position)}
                 disabled={!canMoveLeft}
                 onClick={() => onMoveCard(index, index - 1)}
               >
-                <span aria-hidden="true">←</span>
+                <ArrowLeftIcon size={16} />
               </button>
             ) : null}
 
@@ -154,10 +156,10 @@ export function SpreadSlot({
                 data-action="redraw-card"
                 data-card-index={index}
                 aria-label={copy.redrawCardAria(position, card.title[locale])}
+                title={copy.redrawCardCta}
                 onClick={() => onRedrawCard(index)}
               >
-                <span aria-hidden="true">↻</span>
-                <span className="slot-tool-btn__label">{copy.redrawCardCta}</span>
+                <RedrawIcon size={16} className="btn__icon-svg--refresh" />
               </button>
             ) : null}
 
@@ -169,10 +171,11 @@ export function SpreadSlot({
                 data-action="move-card-right"
                 data-card-index={index}
                 aria-label={copy.moveCardRightAria(position)}
+                title={copy.moveCardRightAria(position)}
                 disabled={!canMoveRight}
                 onClick={() => onMoveCard(index, index + 1)}
               >
-                <span aria-hidden="true">→</span>
+                <ArrowRightIcon size={16} />
               </button>
             ) : null}
           </div>
@@ -209,7 +212,6 @@ export function SpreadSlot({
         <span className="empty-slot-star" aria-hidden="true">
           ✦
         </span>
-        <span className="empty-slot-cue">{copy.emptySlotCue}</span>
       </button>
     </li>
   );

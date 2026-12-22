@@ -7,7 +7,7 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
   }) => {
     await page.goto('./');
 
-    // Default Italian locale, zero horizontal overflow, no drawn-counter, no draw button inside deck-altar
+    // Default Italian locale, zero horizontal overflow, no drawn-counter, no draw button inside deck-altar, no redundant draw cues, footer, or topbar language pill
     await expect(page.locator('html')).toHaveAttribute('lang', 'it');
     await expect(page.locator('h1')).toHaveText('Book Club Tarot');
     await expect(page.getByTestId('drawn-counter')).toHaveCount(0);
@@ -15,7 +15,14 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
       0,
     );
     await expect(page.getByTestId('deck-station')).toBeVisible();
-    await expect(page.getByTestId('deck-cue')).toContainText('Tocca per pescare');
+    await expect(page.getByTestId('deck-cue')).toHaveCount(0);
+    await expect(page.locator('footer.tarot-footer')).toHaveCount(0);
+    await expect(page.locator('.lang-switch')).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText('Tocca per pescare');
+    await expect(page.locator('body')).not.toContainText('Tap to draw');
+    await expect(page.locator('body')).not.toContainText(
+      '22 Arcani Maggiori per lettori curiosi',
+    );
 
     // Verify left-side tabletop deck geometry on desktop & tablet (>760px) and >=44px touch target on mobile
     const viewportInit = page.viewportSize();
@@ -75,7 +82,13 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     await drawBtn.click();
     await expect(page.locator('[data-action="open-card"]')).toHaveCount(5);
     await expect(drawBtn).toBeDisabled();
-    await expect(page.getByTestId('deck-cue')).toContainText('Stesa completa');
+    await expect(page.getByTestId('deck-cue')).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText('Stesa completa');
+    await expect(page.locator('body')).not.toContainText('Apri spunti');
+    await expect(page.locator('[data-action="redraw-card"]').first()).toHaveText('');
+    await expect(
+      page.locator('[data-action="redraw-card"]').first().locator('svg'),
+    ).toHaveCount(1);
 
     const card0Preserved = await page.evaluate(() => {
       const card0 = document.querySelector(
@@ -102,20 +115,33 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     expect(brokenImages).toEqual([]);
 
     // Every drawn card face must render with real visible card dimensions once flip settles
+    // and the tabletop deck must match drawn card dimensions across every viewport
     await expect
       .poll(async () => {
-        const cardBoxes = await page
-          .locator('.tarot-card-face--front')
-          .evaluateAll((faces) =>
-            faces.map((el) => {
-              const rect = el.getBoundingClientRect();
-              return { width: rect.width, height: rect.height };
-            }),
+        const metrics = await page.evaluate(() => {
+          const deckRect = document
+            .querySelector('.deck-stack-btn')
+            ?.getBoundingClientRect();
+          const cardBoxes = Array.from(
+            document.querySelectorAll('.tarot-card-face--front'),
+          ).map((el) => {
+            const rect = el.getBoundingClientRect();
+            return { width: rect.width, height: rect.height };
+          });
+          const firstCard = cardBoxes[0];
+          const sameSizeAsCards = Boolean(
+            deckRect &&
+            firstCard &&
+            Math.abs(deckRect.width - firstCard.width) <= 2 &&
+            Math.abs(deckRect.height - firstCard.height) <= 2,
           );
-        return (
-          cardBoxes.length === 5 &&
-          cardBoxes.every((box) => box.width > 100 && box.height > 150)
-        );
+          return {
+            count: cardBoxes.length,
+            allVisible: cardBoxes.every((box) => box.width > 100 && box.height > 150),
+            sameSizeAsCards,
+          };
+        });
+        return metrics.count === 5 && metrics.allVisible && metrics.sameSizeAsCards;
       })
       .toBe(true);
 
@@ -150,6 +176,14 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     await expect(dialog.locator('.dialog-modifier-tag')).toContainText('Punto di Svolta');
     expect(elapsedMs).toBeLessThan(150);
 
+    // Icon-only X close, discreet corner zoom badge, icon-only prev/next nav (no Chiudi/Ingrandisci/Carta precedente text)
+    await expect(dialog.locator('[data-action="close-dialog"]')).toHaveText('');
+    await expect(dialog.locator('[data-action="close-dialog"] svg')).toHaveCount(1);
+    await expect(dialog.locator('[data-action="zoom-artwork"]')).toHaveText('');
+    await expect(dialog.locator('.dialog-zoom-badge svg')).toHaveCount(1);
+    await expect(dialog.locator('[data-action="prev-card"]')).toHaveText('');
+    await expect(dialog.locator('[data-action="next-card"]')).toHaveText('');
+
     // Card detail displays >=3 book discussion hints and loaded enlarged image
     await expect(dialog.locator('.hint-item')).toHaveCount(4);
     const dialogImgLoaded = await dialog
@@ -172,9 +206,7 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
         ).map((el) => el.getBoundingClientRect());
         const closeBtn = d?.querySelector('.dialog-close-btn')?.getBoundingClientRect();
         const modChip = d?.querySelector('.modifier-chip')?.getBoundingClientRect();
-        const langBtn = document
-          .querySelector('.lang-switch__btn')
-          ?.getBoundingClientRect();
+        const modeBtn = document.querySelector('.mode-nav__btn')?.getBoundingClientRect();
         const modSelect = document
           .querySelector('.modifier-select')
           ?.getBoundingClientRect();
@@ -190,7 +222,7 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
             footerBtns[1]?.height ?? 0,
             closeBtn?.height ?? 0,
             modChip?.height ?? 0,
-            langBtn?.height ?? 0,
+            modeBtn?.height ?? 0,
             modSelect?.height ?? 0,
             modRand?.height ?? 0,
           ),
@@ -234,12 +266,20 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
       .locator('[data-action="open-card"]')
       .evaluateAll((els) => els.map((el) => el.getAttribute('data-card-id')));
 
-    // Switch to English without losing cards (zero drawn-counter text in EN too)
-    await page.locator('[data-action="set-locale"][data-locale="en"]').click();
+    // Switch to English via Settings without losing cards (zero drawn-counter, footer, or draw/open cue text in EN too)
+    await page.locator('[data-mode="settings"]').click();
+    await page.locator('[data-action="settings-set-locale"][data-locale="en"]').click();
+    await page.locator('[data-mode="reading"]').click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('h1')).toHaveText('Bookclub Tarot');
     await expect(page.getByTestId('drawn-counter')).toHaveCount(0);
-    await expect(page.getByTestId('deck-cue')).toContainText('Tap to draw');
+    await expect(page.getByTestId('deck-cue')).toHaveCount(0);
+    await expect(page.locator('footer.tarot-footer')).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText('Tap to draw');
+    await expect(page.locator('body')).not.toContainText('View hints');
+    await expect(page.locator('body')).not.toContainText(
+      '22 Major Arcana for curious readers',
+    );
 
     // Reload and confirm spread & language persist
     await page.reload();
@@ -328,8 +368,18 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     await expect(lightboxDialog).toBeVisible();
     expect(elapsedMs).toBeLessThan(150);
 
-    // Unobstructed full artwork: zero ArtNouveauFrameSvg inside lightbox, loaded WebP, 100% inside viewport
+    // Unobstructed full artwork: zero ArtNouveauFrameSvg inside lightbox, icon-only X close & nav, loaded WebP, 100% inside viewport
     await expect(lightboxDialog.locator('.tarot-frame-svg')).toHaveCount(0);
+    await expect(lightboxDialog.locator('[data-action="close-lightbox"]')).toHaveText('');
+    await expect(
+      lightboxDialog.locator('[data-action="close-lightbox"] svg'),
+    ).toHaveCount(1);
+    await expect(lightboxDialog.locator('[data-action="lightbox-prev-card"]')).toHaveText(
+      '',
+    );
+    await expect(lightboxDialog.locator('[data-action="lightbox-next-card"]')).toHaveText(
+      '',
+    );
     const fitMetrics = await page.evaluate(() => {
       const img = document.querySelector<HTMLImageElement>('.lightbox-artwork-img');
       const rect = img?.getBoundingClientRect();
@@ -440,7 +490,7 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     await expect(page.locator('[data-action="reveal-all"]')).toBeVisible();
     await expect(page.locator('[data-action="share-spread"]')).toBeVisible();
 
-    // Regression check: concealed card must truly preserve 3D faces (no opacity flattening) and paint the back face + Reveal cue
+    // Regression check: concealed card must truly preserve 3D faces (no opacity flattening) and paint the unobstructed back face (no Reveal text pill)
     const concealedCard = page.locator('[data-action="reveal-card"]').first();
     await concealedCard.scrollIntoViewIfNeeded();
     const concealedRenderCheck = await page.evaluate(() => {
@@ -448,7 +498,7 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
       const inner = card?.querySelector<HTMLElement>('.tarot-card-inner');
       const front = card?.querySelector<HTMLElement>('.tarot-card-face--front');
       const backCue = card?.querySelector<HTMLElement>('.tarot-back-cue');
-      if (!card || !inner || !front || !backCue) return null;
+      if (!card || !inner || !front) return null;
       const innerCs = getComputedStyle(inner);
       const frontCs = getComputedStyle(front);
       const rect = card.getBoundingClientRect();
@@ -462,7 +512,7 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
         transformStyle: innerCs.transformStyle,
         frontTransform: frontCs.transform,
         hitFace: hit?.closest('.tarot-card-face')?.className ?? '',
-        backCueText: backCue.textContent?.trim() ?? '',
+        hasBackCue: backCue !== null,
       };
     });
     expect(concealedRenderCheck).not.toBeNull();
@@ -471,7 +521,7 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     expect(concealedRenderCheck!.transformStyle).toBe('preserve-3d');
     expect(concealedRenderCheck!.frontTransform).not.toBe('none');
     expect(concealedRenderCheck!.hitFace).toContain('tarot-card-face--back');
-    expect(concealedRenderCheck!.backCueText).toContain('Reveal');
+    expect(concealedRenderCheck!.hasBackCue).toBe(false);
 
     // 2. Tap an empty slot directly (US2) -> draws 4th card and clears #r= hash via replaceState
     await page.locator('[data-action="draw-from-slot"]').first().click();
@@ -535,9 +585,11 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
       expect(minNewTouchH).toBeGreaterThanOrEqual(44);
     }
 
-    // 6. Malformed shareable URL recovers cleanly with warning banner and zero duplicates
+    // 6. Malformed shareable URL recovers cleanly with warning banner (icon-only X dismiss) and zero duplicates
     await page.goto('./#r=1.it.09,09,99');
     await expect(page.getByTestId('share-invalid-notice')).toBeVisible();
+    await expect(page.locator('[data-action="dismiss-share-notice"]')).toHaveText('');
+    await expect(page.locator('[data-action="dismiss-share-notice"] svg')).toHaveCount(1);
     await expect(page.locator('[data-action="open-card"]')).toHaveCount(1);
 
     // 7. WCAG AA axe audit on recovered state with new controls & notice banner
@@ -563,19 +615,29 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     await expect(tableIcebreakerBtn).toBeEnabled();
     await expect(presentationBtn).toBeEnabled();
 
-    // Trigger table icebreaker -> spotlight appears & source card highlighted
+    // Trigger table icebreaker -> spotlight appears with top-right icon-only X dismiss & source card highlighted
     await tableIcebreakerBtn.click();
     const spotlight = page.getByTestId('icebreaker-spotlight');
     await expect(spotlight).toBeVisible();
     await expect(page.locator('[data-icebreaker-source="true"]')).toHaveCount(1);
+    await expect(
+      spotlight.locator('.icebreaker-spotlight__head [data-action="icebreaker-dismiss"]'),
+    ).toHaveText('');
+    await expect(
+      spotlight.locator(
+        '.icebreaker-spotlight__head [data-action="icebreaker-dismiss"] svg',
+      ),
+    ).toHaveCount(1);
 
     const firstPromptIt = (
       await page.getByTestId('icebreaker-spotlight-text').textContent()
     )?.trim();
     expect(firstPromptIt?.length).toBeGreaterThan(0);
 
-    // Switch language IT -> EN -> spotlight prompt translates live without closing
-    await page.locator('[data-action="set-locale"][data-locale="en"]').click();
+    // Switch language IT -> EN via Settings -> spotlight prompt translates live when returning to Reading
+    await page.locator('[data-mode="settings"]').click();
+    await page.locator('[data-action="settings-set-locale"][data-locale="en"]').click();
+    await page.locator('[data-mode="reading"]').click();
     const firstPromptEn = (
       await page.getByTestId('icebreaker-spotlight-text').textContent()
     )?.trim();
@@ -625,6 +687,8 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     await expect(page.locator('.slot-actions-bar')).toHaveCount(0);
     await expect(page.locator('.card-modifier-bar')).toHaveCount(0);
     await expect(page.getByTestId('presentation-bar')).toBeVisible();
+    await expect(page.locator('[data-action="exit-presentation"]')).toHaveText('');
+    await expect(page.locator('[data-action="exit-presentation"] svg')).toHaveCount(1);
     await expect(page.getByTestId('presentation-lens-badge')).toHaveCount(2);
 
     // Zero horizontal overflow in Presentation Mode
@@ -688,5 +752,122 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     await page.reload();
     await expect(page.locator('[data-presentation-mode="true"]')).toHaveCount(0);
     await expect(spotlight).toHaveCount(0);
+  });
+
+  test('provides alchemical top mode bar, 22-card Album gallery/search/zoom, Settings persistence, >=44px mobile targets, zero overflow, and passes axe WCAG AA', async ({
+    page,
+  }) => {
+    await page.goto('./');
+
+    // Alchemical top navigation bar with 3 distinct SVG emblems
+    const modeNav = page.locator('nav.mode-nav');
+    await expect(modeNav).toBeVisible();
+    await expect(modeNav.locator('[data-mode="reading"]')).toContainText(
+      'Lettura Tarocchi',
+    );
+    await expect(modeNav.locator('[data-mode="album"]')).toContainText('Album');
+    await expect(modeNav.locator('[data-mode="settings"]')).toContainText('Settings');
+    await expect(modeNav.locator('[data-mode="reading"]')).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    const uniqueEmblems = await modeNav
+      .locator('[data-action="set-mode"] svg')
+      .evaluateAll((svgs) => new Set(svgs.map((svg) => svg.innerHTML)).size);
+    expect(uniqueEmblems).toBe(3);
+
+    // On mobile, verify >=44px touch targets for all 3 top-bar mode buttons
+    const viewport = page.viewportSize();
+    if (viewport && viewport.width <= 760) {
+      const minModeTouchH = await modeNav
+        .locator('[data-action="set-mode"]')
+        .evaluateAll((btns) =>
+          Math.min(...btns.map((b) => b.getBoundingClientRect().height)),
+        );
+      expect(minModeTouchH).toBeGreaterThanOrEqual(44);
+    }
+
+    // Draw 2 cards in Reading mode so we can confirm state preservation across modes
+    await page.locator('[data-action="quick-deal"][data-count="2"]').click();
+    const readingCardIds = await page
+      .locator('[data-action="open-card"]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('data-card-id')));
+
+    // Switch to Album mode -> 22 Major Arcana, zero horizontal overflow, axe WCAG AA
+    await modeNav.locator('[data-mode="album"]').click();
+    await expect(page.getByTestId('album-view')).toBeVisible();
+    await expect(page.locator('[data-action="open-album-card"]')).toHaveCount(22);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      ),
+    ).toBe(false);
+
+    const axeAlbum = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(axeAlbum.violations).toEqual([]);
+
+    // Filter Album -> open read-only inspection -> open unobstructed lightbox -> 2-step Escape
+    const albumSearch = page.getByTestId('album-search');
+    await albumSearch.fill('Matto');
+    await expect(page.locator('[data-action="open-album-card"]')).toHaveCount(1);
+    await page.locator('[data-action="clear-album-search"]').click();
+    await expect(page.locator('[data-action="open-album-card"]')).toHaveCount(22);
+
+    await page.locator('[data-action="open-album-card"][data-card-id="00-fool"]').click();
+    const albumDialog = page.locator('dialog[aria-labelledby="album-detail-title"]');
+    await expect(albumDialog).toBeVisible();
+    await expect(albumDialog.locator('[data-action="redraw-detail-card"]')).toHaveCount(
+      0,
+    );
+    await expect(albumDialog.locator('.dialog-modifier-section')).toHaveCount(0);
+
+    await albumDialog.locator('[data-action="zoom-album-artwork"]').click();
+    const albumLightbox = page.locator('dialog[aria-labelledby="album-lightbox-title"]');
+    await expect(albumLightbox).toBeVisible();
+    await expect(albumLightbox.locator('.tarot-frame-svg')).toHaveCount(0);
+
+    await page.keyboard.press('Escape');
+    await expect(albumLightbox).not.toBeVisible();
+    await expect(albumDialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(albumDialog).not.toBeVisible();
+
+    // Switch to Settings mode -> toggle EN, face-down, reduced motion -> axe WCAG AA -> zero overflow
+    await modeNav.locator('[data-mode="settings"]').click();
+    await expect(page.getByTestId('settings-view')).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      ),
+    ).toBe(false);
+
+    const axeSettings = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(axeSettings.violations).toEqual([]);
+
+    await page.locator('[data-action="settings-set-locale"][data-locale="en"]').click();
+    await expect(modeNav.locator('[data-mode="reading"]')).toContainText('Tarot Reading');
+    await page.locator('[data-action="settings-toggle-face-down"]').click();
+    await page.locator('[data-action="settings-toggle-reduce-motion"]').click();
+    await expect(page.locator('html')).toHaveAttribute('data-reduced-motion', 'true');
+
+    // Return to Reading mode -> original 2 drawn cards preserved intact
+    await modeNav.locator('[data-mode="reading"]').click();
+    const afterModeIds = await page
+      .locator('[data-action="open-card"]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('data-card-id')));
+    expect(afterModeIds).toEqual(readingCardIds);
+
+    // Reload -> Settings preferences (EN, deal face-down, reduced motion) persisted
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('html')).toHaveAttribute('data-reduced-motion', 'true');
+    await expect(page.locator('[data-action="toggle-face-down"]')).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
   });
 });
