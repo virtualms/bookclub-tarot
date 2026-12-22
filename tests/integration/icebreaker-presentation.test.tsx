@@ -244,6 +244,7 @@ describe('Integration — Icebreaker Prompt Picker & Presentation Mode (US1–US
     expect(container.querySelector('[data-presentation-mode="true"]')).not.toBeNull();
     expect(container.querySelector('header.tarot-header')).toBeNull();
     expect(container.querySelector('section.deck-altar')).toBeNull();
+    expect(container.querySelector('[data-testid="deck-station"]')).toBeNull();
     expect(container.querySelector('footer.tarot-footer')).toBeNull();
     expect(container.querySelector('[data-action="draw-from-slot"]')).toBeNull();
     expect(container.querySelector('.slot-actions-bar')).toBeNull();
@@ -297,6 +298,7 @@ describe('Integration — Icebreaker Prompt Picker & Presentation Mode (US1–US
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(container.querySelector('[data-presentation-mode="true"]')).toBeNull();
+    expect(container.querySelector('[data-testid="deck-station"]')).not.toBeNull();
     const restoredPresentationToggle = container.querySelector<HTMLButtonElement>(
       '[data-action="toggle-presentation"]',
     )!;

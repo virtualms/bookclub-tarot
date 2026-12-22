@@ -4,6 +4,7 @@ import { CardArtworkLightbox } from './components/CardArtworkLightbox';
 import { CardDetailDialog } from './components/CardDetailDialog';
 import { CopyFallbackDialog } from './components/CopyFallbackDialog';
 import { DeckAltar } from './components/DeckAltar';
+import { DeckStack } from './components/DeckStack';
 import { IcebreakerSpotlight } from './components/IcebreakerSpotlight';
 import { PresentationBar } from './components/PresentationBar';
 import { SpreadGrid } from './components/SpreadGrid';
@@ -280,11 +281,9 @@ export function BookclubTarotApp({
               revealedCount={revealedCount}
               dealFaceDown={state.dealFaceDown}
               isPresentationMode={isPresentationMode}
-              shuffleVersion={shuffleVersion}
               copyStatus={state.copyStatus}
               shareStatus={shareStatus}
               shareNotice={shareNotice}
-              onDrawOne={drawOne}
               onQuickDeal={quickDeal}
               onToggleDealFaceDown={toggleDealFaceDown}
               onRevealAll={revealAll}
@@ -315,22 +314,35 @@ export function BookclubTarotApp({
             onDismiss={handleDismissTableIcebreaker}
           />
 
-          <SpreadGrid
-            locale={state.locale}
-            drawn={state.drawn}
-            dealBatch={dealBatch}
-            revealBatch={revealBatch}
-            presentationMode={isPresentationMode}
-            highlightedCardId={tableIcebreakerSlot?.cardId ?? null}
-            onDrawOne={drawOne}
-            onOpenCard={handleOpenCard}
-            onRevealCard={revealOne}
-            onRedrawCard={redrawOne}
-            onReorderCard={reorderCard}
-            onSelectModifier={setModifier}
-            onRandomModifier={randomizeModifier}
-            registerCardButtonRef={registerCardButtonRef}
-          />
+          <div
+            className={`reading-table ${isPresentationMode ? 'reading-table--presentation' : ''}`}
+          >
+            {!isPresentationMode ? (
+              <DeckStack
+                locale={state.locale}
+                drawnCount={state.drawn.length}
+                shuffleVersion={shuffleVersion}
+                onDrawOne={drawOne}
+              />
+            ) : null}
+
+            <SpreadGrid
+              locale={state.locale}
+              drawn={state.drawn}
+              dealBatch={dealBatch}
+              revealBatch={revealBatch}
+              presentationMode={isPresentationMode}
+              highlightedCardId={tableIcebreakerSlot?.cardId ?? null}
+              onDrawOne={drawOne}
+              onOpenCard={handleOpenCard}
+              onRevealCard={revealOne}
+              onRedrawCard={redrawOne}
+              onReorderCard={reorderCard}
+              onSelectModifier={setModifier}
+              onRandomModifier={randomizeModifier}
+              registerCardButtonRef={registerCardButtonRef}
+            />
+          </div>
         </main>
 
         {!isPresentationMode ? (

@@ -6,15 +6,14 @@ export interface UiDictionary {
   readonly languageLabel: string;
   readonly deckRegionLabel: string;
   readonly spreadRegionLabel: string;
-  readonly drawCardCta: string;
+  readonly deckHeading: string;
+  readonly deckDrawCue: string;
+  readonly deckFullCue: string;
   readonly drawCardAria: string;
-  readonly deckStackLabel: string;
   readonly deckLimitReached: string;
   readonly quickDealLabel: string;
   readonly quickDealOption: (count: number) => string;
   readonly quickDealAria: (count: number) => string;
-  readonly drawnCounter: (count: number, max: number) => string;
-  readonly emptyTableHint: string;
   readonly clickCardCue: string;
   readonly emptySlotCue: string;
   readonly emptySlotDrawAria: (position: number) => string;
@@ -113,11 +112,12 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     appSubtitle:
       'Pesca fino a cinque Arcani Maggiori per accendere la discussione letteraria.',
     languageLabel: 'Seleziona lingua',
-    deckRegionLabel: 'Mazzo e controlli di lettura',
+    deckRegionLabel: 'Comandi rapidi di lettura',
     spreadRegionLabel: 'Stesa delle carte pescate',
-    drawCardCta: 'Pesca una carta',
+    deckHeading: 'Mazzo',
+    deckDrawCue: 'Tocca per pescare',
+    deckFullCue: 'Stesa completa',
     drawCardAria: 'Pesca la prossima carta dal mazzo dei Tarocchi',
-    deckStackLabel: 'Mazzo degli Arcani Maggiori',
     deckLimitReached:
       'Stesa completa (5 su 5) — avvia una Nuova Lettura per pescare ancora.',
     quickDealLabel: 'Stesa rapida:',
@@ -126,12 +126,6 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
       count === 1
         ? 'Pesca subito 1 carta per iniziare'
         : `Pesca subito una stesa di ${count} carte`,
-    drawnCounter: (count, max) =>
-      count === 1
-        ? `${count} di ${max} carta pescata`
-        : `${count} di ${max} carte pescate`,
-    emptyTableHint:
-      'Tocca il mazzo o scegli una stesa rapida per evocare gli archetipi della tua discussione.',
     clickCardCue: 'Apri spunti',
     emptySlotCue: 'Tocca per pescare',
     emptySlotDrawAria: (position) =>
@@ -250,20 +244,17 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     appSubtitle:
       'Draw up to five Major Arcana cards to spark rich literary conversation.',
     languageLabel: 'Select language',
-    deckRegionLabel: 'Tarot deck and reading controls',
+    deckRegionLabel: 'Quick reading commands',
     spreadRegionLabel: 'Drawn tarot card spread',
-    drawCardCta: 'Draw a Card',
+    deckHeading: 'Deck',
+    deckDrawCue: 'Tap to draw',
+    deckFullCue: 'Spread full',
     drawCardAria: 'Draw the next card from the Tarot deck',
-    deckStackLabel: 'Major Arcana Deck',
     deckLimitReached: 'Spread complete (5 of 5) — start a New Reading to draw again.',
     quickDealLabel: 'Quick spread:',
     quickDealOption: (count) => (count === 1 ? '1 card' : `${count} cards`),
     quickDealAria: (count) =>
       count === 1 ? 'Deal 1 card immediately' : `Deal a ${count}-card spread immediately`,
-    drawnCounter: (count, max) =>
-      count === 1 ? `${count} of ${max} card drawn` : `${count} of ${max} cards drawn`,
-    emptyTableHint:
-      'Tap the deck or choose a quick spread to reveal archetypes for your book discussion.',
     clickCardCue: 'View hints',
     emptySlotCue: 'Tap to draw',
     emptySlotDrawAria: (position) =>

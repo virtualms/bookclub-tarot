@@ -44,13 +44,13 @@ describe('Integration — Shareable Reading Link (US1)', () => {
     expect(container.querySelector('[data-action="share-spread"]')).toBeNull();
 
     // Draw 1 face-up card with modifier, then enable face-down and draw a 2nd concealed card
-    fireEvent.click(container.querySelector('.btn--primary[data-action="draw-one"]')!);
+    fireEvent.click(container.querySelector('.deck-stack-btn[data-action="draw-one"]')!);
     fireEvent.change(
       container.querySelector('[data-action="select-modifier"][data-card-index="0"]')!,
       { target: { value: 'turning-point' } },
     );
     fireEvent.click(container.querySelector('[data-action="toggle-face-down"]')!);
-    fireEvent.click(container.querySelector('.btn--primary[data-action="draw-one"]')!);
+    fireEvent.click(container.querySelector('.deck-stack-btn[data-action="draw-one"]')!);
     fireEvent.click(
       container.querySelector('[data-action="set-locale"][data-locale="en"]')!,
     );

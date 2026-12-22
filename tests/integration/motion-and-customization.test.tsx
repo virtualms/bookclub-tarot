@@ -42,7 +42,7 @@ describe('Integration — Non-Flicker Motion Stability & Modular Customization (
     );
 
     const drawBtn = container.querySelector<HTMLButtonElement>(
-      '.btn--primary[data-action="draw-one"]',
+      '.deck-stack-btn[data-action="draw-one"]',
     )!;
 
     // Draw first card and capture its exact DOM element references

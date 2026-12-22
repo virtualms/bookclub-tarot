@@ -118,9 +118,10 @@ describe('Integration — Bilingual IT/EN Switching, Reload Persistence & Copy G
 
     const { container } = render(<BookclubTarotApp storage={storage} />);
     expect(document.documentElement.lang).toBe('it');
-    expect(
-      container.querySelector('[data-testid="drawn-counter"]')?.textContent?.trim(),
-    ).toBe('0 di 5 carte pescate');
+    expect(container.querySelector('[data-testid="drawn-counter"]')).toBeNull();
+    expect(container.querySelector('[data-testid="deck-cue"]')?.textContent).toContain(
+      'Tocca per pescare',
+    );
     expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(0);
   });
 });

@@ -34,12 +34,18 @@ describe('Integration — Drawing Flow & Card Detail Inspection (US1, US2, US3)'
 
     const getDrawButton = () =>
       container.querySelector<HTMLButtonElement>(
-        '.btn--primary[data-action="draw-one"]',
+        '.deck-stack-btn[data-action="draw-one"]',
       )!;
 
+    // Drawn-counter text and redundant upper draw CTA are removed
+    expect(container.querySelector('[data-testid="drawn-counter"]')).toBeNull();
     expect(
-      container.querySelector('[data-testid="drawn-counter"]')?.textContent?.trim(),
-    ).toBe('0 di 5 carte pescate');
+      container.querySelector('section.deck-altar [data-action="draw-one"]'),
+    ).toBeNull();
+    expect(container.querySelector('[data-testid="deck-station"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="deck-cue"]')?.textContent).toContain(
+      'Tocca per pescare',
+    );
 
     for (let i = 1; i <= 5; i += 1) {
       fireEvent.click(getDrawButton());
@@ -54,6 +60,9 @@ describe('Integration — Drawing Flow & Card Detail Inspection (US1, US2, US3)'
     ).map((btn) => btn.dataset.cardId);
     expect(new Set(drawnIds).size).toBe(5);
     expect(getDrawButton().disabled).toBe(true);
+    expect(container.querySelector('[data-testid="deck-cue"]')?.textContent).toContain(
+      'Stesa completa',
+    );
 
     // Extra click cannot exceed 5 cards
     fireEvent.click(getDrawButton());
@@ -113,8 +122,8 @@ describe('Integration — Drawing Flow & Card Detail Inspection (US1, US2, US3)'
       container.querySelector('[data-action="open-card"][data-card-index="0"]'),
     );
 
-    // Can still continue drawing card 4 after inspecting mid-reading
-    fireEvent.click(container.querySelector('.btn--primary[data-action="draw-one"]')!);
+    // Can still continue drawing card 4 directly from the tabletop deck after inspecting mid-reading
+    fireEvent.click(container.querySelector('.deck-stack-btn[data-action="draw-one"]')!);
     expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(4);
   });
 
@@ -128,12 +137,13 @@ describe('Integration — Drawing Flow & Card Detail Inspection (US1, US2, US3)'
     );
     expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(5);
 
-    // Reset reading clears cards and restores quick-deal presets
+    // Reset reading clears cards and restores quick-deal presets and active deck cue
     fireEvent.click(container.querySelector('[data-action="reset-reading"]')!);
     expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(0);
-    expect(
-      container.querySelector('[data-testid="drawn-counter"]')?.textContent?.trim(),
-    ).toBe('0 di 5 carte pescate');
+    expect(container.querySelector('[data-testid="drawn-counter"]')).toBeNull();
+    expect(container.querySelector('[data-testid="deck-cue"]')?.textContent).toContain(
+      'Tocca per pescare',
+    );
     expect(container.querySelectorAll('[data-action="quick-deal"]')).toHaveLength(5);
   });
 

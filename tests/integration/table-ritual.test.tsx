@@ -196,13 +196,13 @@ describe('Integration — Tactile Table Ritual (US2–US6)', () => {
     );
 
     // 1 card -> no move controls
-    fireEvent.click(container.querySelector('.btn--primary[data-action="draw-one"]')!);
+    fireEvent.click(container.querySelector('.deck-stack-btn[data-action="draw-one"]')!);
     expect(container.querySelector('[data-action="move-card-left"]')).toBeNull();
     expect(container.querySelector('[data-action="move-card-right"]')).toBeNull();
 
     // Draw 2 more (3 total)
-    fireEvent.click(container.querySelector('.btn--primary[data-action="draw-one"]')!);
-    fireEvent.click(container.querySelector('.btn--primary[data-action="draw-one"]')!);
+    fireEvent.click(container.querySelector('.deck-stack-btn[data-action="draw-one"]')!);
+    fireEvent.click(container.querySelector('.deck-stack-btn[data-action="draw-one"]')!);
 
     // Edge buttons disabled appropriately
     expect(

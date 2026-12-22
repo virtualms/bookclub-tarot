@@ -7,17 +7,55 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
   }) => {
     await page.goto('./');
 
-    // Default Italian locale & zero horizontal overflow
+    // Default Italian locale, zero horizontal overflow, no drawn-counter, no draw button inside deck-altar
     await expect(page.locator('html')).toHaveAttribute('lang', 'it');
     await expect(page.locator('h1')).toHaveText('Book Club Tarot');
-    await expect(page.getByTestId('drawn-counter')).toHaveText('0 di 5 carte pescate');
+    await expect(page.getByTestId('drawn-counter')).toHaveCount(0);
+    await expect(page.locator('section.deck-altar [data-action="draw-one"]')).toHaveCount(
+      0,
+    );
+    await expect(page.getByTestId('deck-station')).toBeVisible();
+    await expect(page.getByTestId('deck-cue')).toContainText('Tocca per pescare');
+
+    // Verify left-side tabletop deck geometry on desktop & tablet (>760px) and >=44px touch target on mobile
+    const viewportInit = page.viewportSize();
+    if (viewportInit && viewportInit.width > 760) {
+      const geometry = await page.evaluate(() => {
+        const deckStation = document
+          .querySelector('[data-testid="deck-station"]')
+          ?.getBoundingClientRect();
+        const deckBtn = document
+          .querySelector('.deck-stack-btn')
+          ?.getBoundingClientRect();
+        const spreadGrid = document
+          .querySelector('.spread-grid')
+          ?.getBoundingClientRect();
+        const firstSlot = document
+          .querySelector('.empty-slot-btn')
+          ?.getBoundingClientRect();
+        return {
+          leftOfSpread: Boolean(
+            deckStation && spreadGrid && deckStation.right <= spreadGrid.left + 1,
+          ),
+          alignedTop: Boolean(
+            deckBtn && firstSlot && Math.abs(deckBtn.top - firstSlot.top) <= 8,
+          ),
+        };
+      });
+      expect(geometry.leftOfSpread).toBe(true);
+      expect(geometry.alignedTop).toBe(true);
+    } else {
+      const deckBox = await page.locator('.deck-stack-btn').boundingBox();
+      expect(deckBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+      expect(deckBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
 
     const overflowEmpty = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );
     expect(overflowEmpty).toBe(false);
 
-    // Quick-deal 3 cards, tag card 0 DOM element, then draw 2 more up to 5
+    // Quick-deal 3 cards, tag card 0 DOM element, then draw 2 more by clicking the tabletop deck up to 5
     await page.locator('[data-action="quick-deal"][data-count="3"]').click();
     await expect(page.locator('[data-action="open-card"]')).toHaveCount(3);
     await expect(page.locator('[data-action="quick-deal"]')).toHaveCount(0);
@@ -32,11 +70,12 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
       }
     });
 
-    const drawBtn = page.locator('.btn--primary[data-action="draw-one"]');
+    const drawBtn = page.locator('.deck-stack-btn[data-action="draw-one"]');
     await drawBtn.click();
     await drawBtn.click();
     await expect(page.locator('[data-action="open-card"]')).toHaveCount(5);
     await expect(drawBtn).toBeDisabled();
+    await expect(page.getByTestId('deck-cue')).toContainText('Stesa completa');
 
     const card0Preserved = await page.evaluate(() => {
       const card0 = document.querySelector(
@@ -195,11 +234,12 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
       .locator('[data-action="open-card"]')
       .evaluateAll((els) => els.map((el) => el.getAttribute('data-card-id')));
 
-    // Switch to English without losing cards
+    // Switch to English without losing cards (zero drawn-counter text in EN too)
     await page.locator('[data-action="set-locale"][data-locale="en"]').click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('h1')).toHaveText('Bookclub Tarot');
-    await expect(page.getByTestId('drawn-counter')).toHaveText('2 of 5 cards drawn');
+    await expect(page.getByTestId('drawn-counter')).toHaveCount(0);
+    await expect(page.getByTestId('deck-cue')).toContainText('Tap to draw');
 
     // Reload and confirm spread & language persist
     await page.reload();
@@ -214,7 +254,7 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     await resetBtn.focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('[data-action="open-card"]')).toHaveCount(0);
-    await expect(page.getByTestId('drawn-counter')).toHaveText('0 of 5 cards drawn');
+    await expect(page.locator('[data-action="quick-deal"]')).toHaveCount(5);
   });
 
   test('supports rapid repeated draws up to 5 without duplicates and immediate mid-stagger card inspection', async ({
@@ -233,9 +273,9 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).not.toBeVisible();
 
-    // Reset, then fire 6 rapid single-draw clicks — must cap cleanly at 5 unique cards
+    // Reset, then fire 6 rapid single-draw clicks on the tabletop deck — must cap cleanly at 5 unique cards
     await page.locator('[data-action="reset-reading"]').click();
-    const drawBtn = page.locator('.btn--primary[data-action="draw-one"]');
+    const drawBtn = page.locator('.deck-stack-btn[data-action="draw-one"]');
     for (let i = 0; i < 6; i += 1) {
       if (await drawBtn.isEnabled()) {
         await drawBtn.click();
@@ -435,12 +475,12 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
 
     // 2. Tap an empty slot directly (US2) -> draws 4th card and clears #r= hash via replaceState
     await page.locator('[data-action="draw-from-slot"]').first().click();
-    await expect(page.getByTestId('drawn-counter')).toHaveText('4 of 5 cards drawn');
+    await expect(page.locator('[data-action="draw-from-slot"]')).toHaveCount(1);
     expect(await page.evaluate(() => window.location.hash)).toBe('');
 
     // Reload keeps the 4-card edited reading rather than snapping back to old 3-card link
     await page.reload();
-    await expect(page.getByTestId('drawn-counter')).toHaveText('4 of 5 cards drawn');
+    await expect(page.locator('[data-action="draw-from-slot"]')).toHaveCount(1);
 
     // 3. Reveal concealed card (US3) and redraw card 0 (US4)
     await page.locator('[data-action="reveal-card"]').first().click();
@@ -579,6 +619,7 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     await expect(page.locator('[data-presentation-mode="true"]')).toBeVisible();
     await expect(page.locator('header.tarot-header')).toHaveCount(0);
     await expect(page.locator('section.deck-altar')).toHaveCount(0);
+    await expect(page.getByTestId('deck-station')).toHaveCount(0);
     await expect(page.locator('footer.tarot-footer')).toHaveCount(0);
     await expect(page.locator('[data-action="draw-from-slot"]')).toHaveCount(0);
     await expect(page.locator('.slot-actions-bar')).toHaveCount(0);
@@ -640,6 +681,7 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
 
     await page.keyboard.press('Escape');
     await expect(page.locator('[data-presentation-mode="true"]')).toHaveCount(0);
+    await expect(page.getByTestId('deck-station')).toBeVisible();
     await expect(presentationBtn).toBeFocused();
 
     // Reload confirms transience: standard table loads with no stale spotlight or presentation state
