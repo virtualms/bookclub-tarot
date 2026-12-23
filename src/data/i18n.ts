@@ -13,6 +13,8 @@ export interface UiDictionary {
   readonly albumSearchLabel: string;
   readonly albumSearchPlaceholder: string;
   readonly albumClearSearchAria: string;
+  readonly albumDeckFilterAria: string;
+  readonly albumAllDecksOption: string;
   readonly albumCountSummary: (visible: number, total: number) => string;
   readonly albumEmptyTitle: string;
   readonly albumEmptyHint: string;
@@ -35,6 +37,8 @@ export interface UiDictionary {
   readonly deckRegionLabel: string;
   readonly spreadRegionLabel: string;
   readonly deckHeading: string;
+  readonly deckSelectLabel: string;
+  readonly deckSelectAria: string;
   readonly drawCardAria: string;
   readonly deckLimitReached: string;
   readonly drawAllCta: string;
@@ -100,7 +104,7 @@ export interface UiDictionary {
   readonly literaryMeaningHeading: string;
   readonly discussionHintsHeading: string;
   readonly deckBackAlt: string;
-  readonly guideHeader: (count: number, max: number) => string;
+  readonly guideHeader: (count: number, max: number, deckName?: string) => string;
   readonly guideModifierLabel: string;
   readonly guideKeywordsLabel: string;
   readonly guideHintsLabel: string;
@@ -128,6 +132,7 @@ export interface UiDictionary {
   readonly announcePresentationMode: (active: boolean) => string;
   readonly announceReduceMotionToggled: (enabled: boolean) => string;
   readonly announceModeChanged: (modeLabel: string) => string;
+  readonly announceDeckChanged: (deckName: string) => string;
 }
 
 export const UI_COPY: LocalizedCopy<UiDictionary> = {
@@ -146,8 +151,10 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     albumSearchLabel: 'Cerca carta per nome, numero o parola chiave',
     albumSearchPlaceholder: 'Cerca per titolo, numero romano o parola chiave…',
     albumClearSearchAria: 'Cancella ricerca',
+    albumDeckFilterAria: 'Filtra album per mazzo',
+    albumAllDecksOption: 'Tutti i mazzi',
     albumCountSummary: (visible, total) =>
-      visible === total ? `${total} Arcani Maggiori` : `${visible} di ${total} carte`,
+      visible === total ? `${total} carte` : `${visible} di ${total} carte`,
     albumEmptyTitle: 'Nessun Arcano trovato',
     albumEmptyHint:
       'Prova con un altro titolo, numero romano o parola chiave letteraria.',
@@ -178,6 +185,8 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     deckRegionLabel: 'Comandi rapidi di lettura',
     spreadRegionLabel: 'Stesa delle carte pescate',
     deckHeading: 'Mazzo',
+    deckSelectLabel: 'Mazzo',
+    deckSelectAria: 'Seleziona il mazzo di carte',
     drawCardAria: 'Pesca la prossima carta dal mazzo dei Tarocchi',
     deckLimitReached:
       'Stesa completa (5 su 5) — avvia una Nuova Lettura per pescare ancora.',
@@ -256,8 +265,10 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     discussionHintsHeading: 'Spunti per la discussione del Book Club',
     deckBackAlt:
       'Retro del mazzo dei Tarocchi del Book Club con filigrana celeste dorata',
-    guideHeader: (count, max) =>
-      `✦ Tarocchi del Book Club — Guida alla Discussione (${count}/${max} carte) ✦`,
+    guideHeader: (count, max, deckName) =>
+      deckName
+        ? `✦ Tarocchi del Book Club (${deckName}) — Guida alla Discussione (${count}/${max} carte) ✦`
+        : `✦ Tarocchi del Book Club — Guida alla Discussione (${count}/${max} carte) ✦`,
     guideModifierLabel: 'Modificatore',
     guideKeywordsLabel: 'Parole chiave',
     guideHintsLabel: 'Spunti di discussione',
@@ -301,6 +312,8 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     announceReduceMotionToggled: (enabled) =>
       enabled ? 'Animazioni ridotte attivate.' : 'Animazioni complete ripristinate.',
     announceModeChanged: (modeLabel) => `Modalità attiva: ${modeLabel}.`,
+    announceDeckChanged: (deckName) =>
+      `Mazzo selezionato: ${deckName}. Tavolo pronto per una nuova lettura.`,
   },
   en: {
     appTitle: 'Bookclub Tarot',
@@ -317,8 +330,10 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     albumSearchLabel: 'Search card by title, numeral, or keyword',
     albumSearchPlaceholder: 'Search by title, Roman numeral, or keyword…',
     albumClearSearchAria: 'Clear search',
+    albumDeckFilterAria: 'Filter album by deck',
+    albumAllDecksOption: 'All decks',
     albumCountSummary: (visible, total) =>
-      visible === total ? `${total} Major Arcana` : `${visible} of ${total} cards`,
+      visible === total ? `${total} cards` : `${visible} of ${total} cards`,
     albumEmptyTitle: 'No Arcana found',
     albumEmptyHint: 'Try a different title, Roman numeral, or literary keyword.',
     albumResetFilterCta: 'Show all cards',
@@ -348,6 +363,8 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     deckRegionLabel: 'Quick reading commands',
     spreadRegionLabel: 'Drawn tarot card spread',
     deckHeading: 'Deck',
+    deckSelectLabel: 'Deck',
+    deckSelectAria: 'Select tarot deck',
     drawCardAria: 'Draw the next card from the Tarot deck',
     deckLimitReached: 'Spread complete (5 of 5) — start a New Reading to draw again.',
     drawAllCta: 'Draw All',
@@ -424,8 +441,10 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     literaryMeaningHeading: 'Narrative Interpretation',
     discussionHintsHeading: 'Book Club Discussion Hints',
     deckBackAlt: 'Bookclub Tarot deck back adorned with celestial golden filigree',
-    guideHeader: (count, max) =>
-      `✦ Bookclub Tarot — Discussion Guide (${count}/${max} cards) ✦`,
+    guideHeader: (count, max, deckName) =>
+      deckName
+        ? `✦ Bookclub Tarot (${deckName}) — Discussion Guide (${count}/${max} cards) ✦`
+        : `✦ Bookclub Tarot — Discussion Guide (${count}/${max} cards) ✦`,
     guideModifierLabel: 'Modifier',
     guideKeywordsLabel: 'Keywords',
     guideHintsLabel: 'Discussion hints',
@@ -466,6 +485,8 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     announceReduceMotionToggled: (enabled) =>
       enabled ? 'Reduced animations enabled.' : 'Full animations restored.',
     announceModeChanged: (modeLabel) => `Active mode: ${modeLabel}.`,
+    announceDeckChanged: (deckName) =>
+      `Selected deck: ${deckName}. Table shuffled for a fresh reading.`,
   },
 };
 

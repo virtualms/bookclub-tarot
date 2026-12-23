@@ -114,10 +114,10 @@ describe('Integration — Alchemical Top Bar, Album Mode & Settings Mode (008)',
       '[data-action="open-album-card"]',
     );
     expect(cards).toHaveLength(22);
-    expect(cards[0]?.dataset.cardId).toBe('00-fool');
-    expect(cards[21]?.dataset.cardId).toBe('21-world');
+    expect(cards[0]?.dataset.cardId).toBe('classic-00-fool');
+    expect(cards[21]?.dataset.cardId).toBe('classic-21-world');
     expect(container.querySelector('[data-testid="album-count"]')?.textContent).toBe(
-      '22 Arcani Maggiori',
+      '22 carte',
     );
 
     // Filter down to a single card ("Il Matto") -> inspection hides prev/next arrows
@@ -158,7 +158,9 @@ describe('Integration — Alchemical Top Bar, Album Mode & Settings Mode (008)',
 
     // Open first card with full 22-card list -> step Next, open Lightbox, 2-step Escape restores focus
     fireEvent.click(
-      container.querySelector('[data-action="open-album-card"][data-card-id="00-fool"]')!,
+      container.querySelector(
+        '[data-action="open-album-card"][data-card-id="classic-00-fool"]',
+      )!,
     );
     expect(
       within(albumDialog).getByRole('heading', { level: 2 }).textContent?.trim(),
@@ -190,9 +192,85 @@ describe('Integration — Alchemical Top Bar, Album Mode & Settings Mode (008)',
     expect(albumDialog.hasAttribute('open')).toBe(false);
     expect(document.activeElement).toBe(
       container.querySelector(
-        '[data-action="open-album-card"][data-card-id="01-magician"]',
+        '[data-action="open-album-card"][data-card-id="classic-01-magician"]',
       ),
     );
+  });
+
+  it('filters Album by deck (Classic default 22, Writers 22, All 44) composing with search without affecting active Reading deck (011 US2)', () => {
+    const { container } = render(
+      <BookclubTarotApp storage={createMemoryStorage()} rng={deterministicRng()} />,
+    );
+
+    // Draw 2 Classic cards on Reading table
+    const deckBtn = container.querySelector<HTMLButtonElement>(
+      '.deck-stack-btn[data-action="draw-one"]',
+    )!;
+    fireEvent.click(deckBtn);
+    fireEvent.click(deckBtn);
+    const readingIdsBefore = Array.from(
+      container.querySelectorAll('[data-action="open-card"]'),
+    ).map((el) => el.getAttribute('data-card-id'));
+
+    // Open Album -> defaults to Classic (22 cards)
+    fireEvent.click(container.querySelector('[data-mode="album"]')!);
+    const deckFilter = container.querySelector<HTMLSelectElement>(
+      '[data-testid="album-deck-filter"]',
+    )!;
+    expect(deckFilter.value).toBe('classic');
+    expect(container.querySelectorAll('[data-action="open-album-card"]')).toHaveLength(
+      22,
+    );
+
+    // Switch Album filter to Famous Writers -> 23 writer cards in 0..XXII order (including Tolkien)
+    fireEvent.change(deckFilter, { target: { value: 'writers' } });
+    const writerButtons = container.querySelectorAll<HTMLButtonElement>(
+      '[data-action="open-album-card"]',
+    );
+    expect(writerButtons).toHaveLength(23);
+    expect(writerButtons[0]?.dataset.cardId).toBe('writers-00-cervantes');
+    expect(writerButtons[22]?.dataset.cardId).toBe('writers-22-tolkien');
+
+    // Combine deck filter + text search
+    const searchInput = container.querySelector<HTMLInputElement>(
+      '[data-testid="album-search"]',
+    )!;
+    fireEvent.change(searchInput, { target: { value: 'Calvino' } });
+    expect(container.querySelectorAll('[data-action="open-album-card"]')).toHaveLength(1);
+    expect(
+      container
+        .querySelector('[data-action="open-album-card"]')
+        ?.getAttribute('data-card-id'),
+    ).toBe('writers-14-calvino');
+
+    // Switch filter to Classic with same 'Calvino' query -> empty state -> reset restores Classic 22 cards
+    fireEvent.change(deckFilter, { target: { value: 'classic' } });
+    expect(container.querySelector('[data-testid="album-empty"]')).not.toBeNull();
+    fireEvent.click(container.querySelector('[data-action="reset-album-filter"]')!);
+    expect(container.querySelectorAll('[data-action="open-album-card"]')).toHaveLength(
+      22,
+    );
+
+    // Switch filter to All decks -> 45 cards
+    fireEvent.change(deckFilter, { target: { value: 'all' } });
+    expect(container.querySelectorAll('[data-action="open-album-card"]')).toHaveLength(
+      45,
+    );
+    expect(container.querySelector('[data-testid="album-count"]')?.textContent).toBe(
+      '45 carte',
+    );
+
+    // Return to Reading -> active deck is still Classic with the exact 2 drawn cards untouched
+    fireEvent.click(container.querySelector('[data-mode="reading"]')!);
+    expect(
+      container.querySelector<HTMLSelectElement>('[data-testid="reading-deck-select"]')
+        ?.value,
+    ).toBe('classic');
+    expect(
+      Array.from(container.querySelectorAll('[data-action="open-card"]')).map((el) =>
+        el.getAttribute('data-card-id'),
+      ),
+    ).toEqual(readingIdsBefore);
   });
 
   it('configures language, deal face-down, reduced animations, and session reset from Settings and persists across reload', () => {

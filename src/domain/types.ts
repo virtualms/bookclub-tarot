@@ -2,37 +2,82 @@ export type Locale = 'it' | 'en';
 
 export type AppMode = 'reading' | 'album' | 'settings';
 
+export const DECK_IDS = ['classic', 'writers'] as const;
+
+export type DeckId = (typeof DECK_IDS)[number];
+
+export const DEFAULT_DECK_ID: DeckId = 'classic';
+
+export type DeckPrefix = 'c' | 'w';
+
+export type AlbumDeckFilter = DeckId | 'all';
+
 export interface LocalizedCopy<T> {
   readonly it: T;
   readonly en: T;
 }
 
-export const CARD_IDS = [
-  '00-fool',
-  '01-magician',
-  '02-high-priestess',
-  '03-empress',
-  '04-emperor',
-  '05-hierophant',
-  '06-lovers',
-  '07-chariot',
-  '08-strength',
-  '09-hermit',
-  '10-wheel-of-fortune',
-  '11-justice',
-  '12-hanged-man',
-  '13-death',
-  '14-temperance',
-  '15-devil',
-  '16-tower',
-  '17-star',
-  '18-moon',
-  '19-sun',
-  '20-judgement',
-  '21-world',
+export const CLASSIC_CARD_IDS = [
+  'classic-00-fool',
+  'classic-01-magician',
+  'classic-02-high-priestess',
+  'classic-03-empress',
+  'classic-04-emperor',
+  'classic-05-hierophant',
+  'classic-06-lovers',
+  'classic-07-chariot',
+  'classic-08-strength',
+  'classic-09-hermit',
+  'classic-10-wheel-of-fortune',
+  'classic-11-justice',
+  'classic-12-hanged-man',
+  'classic-13-death',
+  'classic-14-temperance',
+  'classic-15-devil',
+  'classic-16-tower',
+  'classic-17-star',
+  'classic-18-moon',
+  'classic-19-sun',
+  'classic-20-judgement',
+  'classic-21-world',
 ] as const;
 
-export type CardId = (typeof CARD_IDS)[number];
+export type ClassicCardId = (typeof CLASSIC_CARD_IDS)[number];
+
+export const WRITER_CARD_IDS = [
+  'writers-00-cervantes',
+  'writers-01-borges',
+  'writers-02-dickinson',
+  'writers-03-austen',
+  'writers-04-dante',
+  'writers-05-eco',
+  'writers-06-shakespeare',
+  'writers-07-homer',
+  'writers-08-morrison',
+  'writers-09-woolf',
+  'writers-10-marquez',
+  'writers-11-dostoevsky',
+  'writers-12-kafka',
+  'writers-13-shelley',
+  'writers-14-calvino',
+  'writers-15-wilde',
+  'writers-16-poe',
+  'writers-17-leopardi',
+  'writers-18-christie',
+  'writers-19-tolstoy',
+  'writers-20-orwell',
+  'writers-21-proust',
+  'writers-22-tolkien',
+] as const;
+
+export type WriterCardId = (typeof WRITER_CARD_IDS)[number];
+
+/** Backward-compatible alias for the default Classic deck's 22 card IDs. */
+export const CARD_IDS = CLASSIC_CARD_IDS;
+
+export const ALL_CARD_IDS = [...CLASSIC_CARD_IDS, ...WRITER_CARD_IDS] as const;
+
+export type CardId = (typeof ALL_CARD_IDS)[number];
 
 export const MODIFIER_IDS = [
   'setting',
@@ -58,6 +103,7 @@ export type KeywordsTuple =
 
 export interface TarotCard {
   readonly id: CardId;
+  readonly deckId: DeckId;
   readonly arcanaNumber: number;
   readonly numeral: string;
   readonly imagePath: string;
@@ -67,6 +113,17 @@ export interface TarotCard {
   readonly keywords: LocalizedCopy<KeywordsTuple>;
   readonly literaryDescription: LocalizedCopy<string>;
   readonly discussionHints: LocalizedCopy<readonly string[]>;
+}
+
+export interface DeckDefinition {
+  readonly id: DeckId;
+  readonly sharePrefix: DeckPrefix;
+  readonly assetFolder: string;
+  readonly cardBackImagePath: string;
+  readonly deckBackAlt: LocalizedCopy<string>;
+  readonly name: LocalizedCopy<string>;
+  readonly description: LocalizedCopy<string>;
+  readonly cards: readonly TarotCard[];
 }
 
 export type SlotNumber = 1 | 2 | 3 | 4 | 5;
@@ -81,6 +138,7 @@ export interface DrawnSlot {
 export type CopyStatus = 'idle' | 'copied' | 'fallback';
 
 export interface ReadingState {
+  readonly deckId: DeckId;
   readonly locale: Locale;
   readonly drawn: readonly DrawnSlot[];
   readonly remainingPool: readonly CardId[];
@@ -92,6 +150,7 @@ export interface ReadingState {
 
 export interface PersistedReadingV1 {
   readonly version: 1;
+  readonly deckId?: DeckId;
   readonly locale: Locale;
   readonly drawnCardIds: readonly CardId[];
   readonly modifiers?: readonly (ModifierId | null)[];

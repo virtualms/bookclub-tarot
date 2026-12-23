@@ -149,6 +149,8 @@
   letter-spacing: 0.06em;
   color: var(--text-ivory);
   line-height: 1.25;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 /* Jewel accent subtle glow by card theme */

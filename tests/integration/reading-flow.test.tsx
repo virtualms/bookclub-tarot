@@ -311,4 +311,86 @@ describe('Integration — Drawing Flow & Card Detail Inspection (US1, US2, US3)'
     });
     expect(liveRegion.textContent).toContain('Guida copiata negli appunti');
   });
+
+  it('defaults to Classic deck, switches via dropdown to Famous Writers with clean table reset, preserves preferences, and persists across reload (011 US1)', async () => {
+    const storage = createMemoryStorage();
+    const copyFn = vi.fn().mockResolvedValue(true);
+    const { container, unmount } = render(
+      <BookclubTarotApp
+        storage={storage}
+        rng={deterministicRng()}
+        copyFn={copyFn}
+        baseHref="https://bookclub.example/tarot/"
+      />,
+    );
+
+    const deckSelect = container.querySelector<HTMLSelectElement>(
+      '[data-testid="reading-deck-select"]',
+    )!;
+    expect(deckSelect).not.toBeNull();
+    expect(deckSelect.value).toBe('classic');
+    expect(
+      container.querySelector<HTMLImageElement>('.deck-stack-img')?.getAttribute('src'),
+    ).toBe('./cards/classic/card-back.webp');
+
+    // Draw 2 Classic cards & toggle deal face-down ON
+    drawCards(container, 2);
+    expect(
+      Array.from(container.querySelectorAll('[data-action="open-card"]')).every((el) =>
+        el.getAttribute('data-card-id')?.startsWith('classic-'),
+      ),
+    ).toBe(true);
+    fireEvent.click(container.querySelector('[data-action="toggle-face-down"]')!);
+
+    // Re-selecting Classic is a no-op (keeps the 2 drawn cards untouched)
+    fireEvent.change(deckSelect, { target: { value: 'classic' } });
+    expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(2);
+
+    // Switching to Famous Writers resets table cleanly, updates card back, preserves dealFaceDown
+    fireEvent.change(deckSelect, { target: { value: 'writers' } });
+    expect(deckSelect.value).toBe('writers');
+    expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(0);
+    expect(
+      container.querySelector<HTMLImageElement>('.deck-stack-img')?.getAttribute('src'),
+    ).toBe('./cards/writers/card-back.webp');
+    expect(
+      container
+        .querySelector('[data-action="toggle-face-down"]')
+        ?.getAttribute('aria-checked'),
+    ).toBe('true');
+
+    // Turn face-down off, draw all 5 Writers cards, share & copy guide
+    fireEvent.click(container.querySelector('[data-action="toggle-face-down"]')!);
+    fireEvent.click(container.querySelector('[data-action="draw-all"]')!);
+    const writerCardIds = Array.from(
+      container.querySelectorAll('[data-action="open-card"]'),
+    ).map((el) => el.getAttribute('data-card-id'));
+    expect(writerCardIds).toHaveLength(5);
+    expect(new Set(writerCardIds).size).toBe(5);
+    expect(writerCardIds.every((id) => id?.startsWith('writers-'))).toBe(true);
+
+    fireEvent.click(container.querySelector('[data-action="share-spread"]')!);
+    await waitFor(() => {
+      expect(copyFn).toHaveBeenCalledTimes(1);
+    });
+    expect(copyFn.mock.calls[0]?.[0]).toMatch(
+      /^https:\/\/bookclub\.example\/tarot\/#r=1\.it\.w\d{2}(,w\d{2}){4}$/,
+    );
+
+    // Reload restores Famous Writers deck and the exact 5 writer cards
+    unmount();
+    const second = render(
+      <BookclubTarotApp storage={storage} rng={deterministicRng()} />,
+    );
+    expect(
+      second.container.querySelector<HTMLSelectElement>(
+        '[data-testid="reading-deck-select"]',
+      )?.value,
+    ).toBe('writers');
+    expect(
+      Array.from(second.container.querySelectorAll('[data-action="open-card"]')).map(
+        (el) => el.getAttribute('data-card-id'),
+      ),
+    ).toEqual(writerCardIds);
+  });
 });

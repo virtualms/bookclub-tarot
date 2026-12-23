@@ -86,7 +86,7 @@ describe('Integration — Non-Flicker Motion Stability & Modular Customization (
   it('handles broken card artwork gracefully with zero console errors while keeping title and numeral legible', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const onOpen = vi.fn();
-    const card = getCardById('09-hermit');
+    const card = getCardById('classic-09-hermit');
 
     const { container } = render(
       <TarotCard

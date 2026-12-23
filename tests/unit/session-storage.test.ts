@@ -16,10 +16,11 @@ function createMemoryStorage(initial: Record<string, string> = {}) {
   };
 }
 
-describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
-  it('defaults to Italian, empty spread, face-up mode, and full motion when storage is empty', () => {
+describe('Defensive Session Storage — Multi-Deck & Legacy Classic Migration', () => {
+  it('defaults to Classic deck, Italian, empty spread, face-up mode, and full motion when storage is empty', () => {
     const storage = createMemoryStorage();
     expect(loadReadingSession(storage)).toEqual({
+      deckId: 'classic',
       locale: 'it',
       drawnCardIds: [],
       modifiers: [],
@@ -29,18 +30,24 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
     });
   });
 
-  it('saves and restores a valid PersistedReadingV1 payload including modifiers, revealed flags, dealFaceDown, and reduceMotion', () => {
+  it('saves and restores a valid PersistedReadingV1 payload including deckId, modifiers, revealed flags, dealFaceDown, and reduceMotion', () => {
     const storage = createMemoryStorage();
     const ok = saveReadingSession(
       {
+        deckId: 'writers',
         locale: 'en',
         dealFaceDown: true,
         reduceMotion: true,
         drawn: [
-          { position: 1, cardId: '09-hermit', modifierId: null, revealed: false },
+          {
+            position: 1,
+            cardId: 'writers-09-woolf',
+            modifierId: null,
+            revealed: false,
+          },
           {
             position: 2,
-            cardId: '16-tower',
+            cardId: 'writers-16-poe',
             modifierId: 'turning-point',
             revealed: true,
           },
@@ -51,8 +58,9 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
 
     expect(ok).toBe(true);
     expect(loadReadingSession(storage)).toEqual({
+      deckId: 'writers',
       locale: 'en',
-      drawnCardIds: ['09-hermit', '16-tower'],
+      drawnCardIds: ['writers-09-woolf', 'writers-16-poe'],
       modifiers: [null, 'turning-point'],
       revealed: [false, true],
       dealFaceDown: true,
@@ -60,7 +68,7 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
     });
   });
 
-  it('loads legacy PersistedReadingV1 payloads without revealed, dealFaceDown, or reduceMotion safely', () => {
+  it('migrates legacy PersistedReadingV1 payloads with unprefixed Classic IDs and no deckId safely', () => {
     const legacyRaw = JSON.stringify({
       version: 1,
       locale: 'it',
@@ -70,8 +78,9 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
     const storage = createMemoryStorage({ [STORAGE_KEY]: legacyRaw });
 
     expect(loadReadingSession(storage)).toEqual({
+      deckId: 'classic',
       locale: 'it',
-      drawnCardIds: ['00-fool', '19-sun'],
+      drawnCardIds: ['classic-00-fool', 'classic-19-sun'],
       modifiers: ['setting', null],
       revealed: [true, true],
       dealFaceDown: false,
@@ -79,11 +88,12 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
     });
   });
 
-  it('recovers silently from corrupted JSON, wrong version, duplicates, unknown IDs, >5 cards, or invalid modifiers', () => {
+  it('recovers silently from corrupted JSON, wrong version, unknown deckId, cross-deck cards, duplicates, unknown IDs, >5 cards, or invalid modifiers', () => {
     const cases: Array<
       [
         string,
         {
+          deckId: 'classic' | 'writers';
           locale: 'it' | 'en';
           drawnCardIds: string[];
           modifiers: (string | null)[];
@@ -96,6 +106,7 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
       [
         '{not-valid-json',
         {
+          deckId: 'classic',
           locale: 'it',
           drawnCardIds: [],
           modifiers: [],
@@ -105,8 +116,43 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
         },
       ],
       [
-        JSON.stringify({ version: 2, locale: 'en', drawnCardIds: ['00-fool'] }),
+        JSON.stringify({ version: 2, locale: 'en', drawnCardIds: ['classic-00-fool'] }),
         {
+          deckId: 'classic',
+          locale: 'it',
+          drawnCardIds: [],
+          modifiers: [],
+          revealed: [],
+          dealFaceDown: false,
+          reduceMotion: false,
+        },
+      ],
+      [
+        JSON.stringify({
+          version: 1,
+          deckId: 'unknown-deck',
+          locale: 'en',
+          drawnCardIds: ['classic-00-fool'],
+        }),
+        {
+          deckId: 'classic',
+          locale: 'en',
+          drawnCardIds: [],
+          modifiers: [],
+          revealed: [],
+          dealFaceDown: false,
+          reduceMotion: false,
+        },
+      ],
+      [
+        JSON.stringify({
+          version: 1,
+          deckId: 'writers',
+          locale: 'it',
+          drawnCardIds: ['classic-00-fool', 'writers-00-cervantes'],
+        }),
+        {
+          deckId: 'writers',
           locale: 'it',
           drawnCardIds: [],
           modifiers: [],
@@ -119,9 +165,10 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
         JSON.stringify({
           version: 1,
           locale: 'en',
-          drawnCardIds: ['00-fool', '00-fool'],
+          drawnCardIds: ['classic-00-fool', 'classic-00-fool'],
         }),
         {
+          deckId: 'classic',
           locale: 'en',
           drawnCardIds: [],
           modifiers: [],
@@ -134,9 +181,10 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
         JSON.stringify({
           version: 1,
           locale: 'it',
-          drawnCardIds: ['00-fool', '99-unknown'],
+          drawnCardIds: ['classic-00-fool', '99-unknown'],
         }),
         {
+          deckId: 'classic',
           locale: 'it',
           drawnCardIds: [],
           modifiers: [],
@@ -150,15 +198,16 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
           version: 1,
           locale: 'en',
           drawnCardIds: [
-            '00-fool',
-            '01-magician',
-            '02-high-priestess',
-            '03-empress',
-            '04-emperor',
-            '05-hierophant',
+            'classic-00-fool',
+            'classic-01-magician',
+            'classic-02-high-priestess',
+            'classic-03-empress',
+            'classic-04-emperor',
+            'classic-05-hierophant',
           ],
         }),
         {
+          deckId: 'classic',
           locale: 'en',
           drawnCardIds: [],
           modifiers: [],
@@ -174,8 +223,9 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
           drawnCardIds: ['09-hermit'],
         }),
         {
+          deckId: 'classic',
           locale: 'it',
-          drawnCardIds: ['09-hermit'],
+          drawnCardIds: ['classic-09-hermit'],
           modifiers: [null],
           revealed: [true],
           dealFaceDown: false,
@@ -193,8 +243,9 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
           reduceMotion: 'always',
         }),
         {
+          deckId: 'classic',
           locale: 'it',
-          drawnCardIds: ['09-hermit', '16-tower'],
+          drawnCardIds: ['classic-09-hermit', 'classic-16-tower'],
           modifiers: [null, 'tension'],
           revealed: [false, true],
           dealFaceDown: false,
@@ -220,6 +271,7 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
     };
 
     expect(loadReadingSession(brokenStorage)).toEqual({
+      deckId: 'classic',
       locale: 'it',
       drawnCardIds: [],
       modifiers: [],
@@ -230,8 +282,11 @@ describe('Defensive Session Storage (FR-013, FR-015, FR-017)', () => {
     expect(
       saveReadingSession(
         {
+          deckId: 'classic',
           locale: 'it',
-          drawn: [{ position: 1, cardId: '00-fool', modifierId: null, revealed: true }],
+          drawn: [
+            { position: 1, cardId: 'classic-00-fool', modifierId: null, revealed: true },
+          ],
         },
         brokenStorage,
       ),

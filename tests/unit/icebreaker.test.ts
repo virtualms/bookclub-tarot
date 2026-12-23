@@ -21,31 +21,31 @@ function createSequenceRng(values: readonly number[]) {
 describe('icebreaker domain picker', () => {
   it('excludes face-down slots strictly from revealed spread prompts', () => {
     const drawn: DrawnSlot[] = [
-      { position: 1, cardId: '00-fool', modifierId: null, revealed: false },
-      { position: 2, cardId: '09-hermit', modifierId: 'tension', revealed: true },
-      { position: 3, cardId: '18-moon', modifierId: null, revealed: false },
+      { position: 1, cardId: 'classic-00-fool', modifierId: null, revealed: false },
+      { position: 2, cardId: 'classic-09-hermit', modifierId: 'tension', revealed: true },
+      { position: 3, cardId: 'classic-18-moon', modifierId: null, revealed: false },
     ];
 
     const pool = getRevealedSpreadPrompts(drawn);
-    const expectedCount = getCardById('09-hermit').discussionHints.it.length;
+    const expectedCount = getCardById('classic-09-hermit').discussionHints.it.length;
 
     expect(pool).toHaveLength(expectedCount);
-    expect(pool.every((ref) => ref.cardId === '09-hermit')).toBe(true);
+    expect(pool.every((ref) => ref.cardId === 'classic-09-hermit')).toBe(true);
   });
 
   it('returns an empty pool when spread is empty or all cards are concealed', () => {
     expect(getRevealedSpreadPrompts([])).toEqual([]);
     expect(
       getRevealedSpreadPrompts([
-        { position: 1, cardId: '00-fool', modifierId: null, revealed: false },
-        { position: 2, cardId: '01-magician', modifierId: null, revealed: false },
+        { position: 1, cardId: 'classic-00-fool', modifierId: null, revealed: false },
+        { position: 2, cardId: 'classic-01-magician', modifierId: null, revealed: false },
       ]),
     ).toEqual([]);
     expect(pickRandomIcebreaker([], [], null)).toBeNull();
   });
 
   it('cycles through every distinct prompt before repeating and avoids back-to-back repeat on reset', () => {
-    const candidates = getCardPrompts('09-hermit'); // 3 prompts
+    const candidates = getCardPrompts('classic-09-hermit');
     expect(candidates.length).toBeGreaterThanOrEqual(2);
 
     const rng = createSequenceRng([0.0, 0.0, 0.0, 0.0]);
@@ -77,11 +77,11 @@ describe('icebreaker domain picker', () => {
   });
 
   it('handles a single-prompt candidate pool cleanly without throwing or hanging', () => {
-    const singlePool = [{ cardId: '00-fool' as const, promptIndex: 0 }];
+    const singlePool = [{ cardId: 'classic-00-fool' as const, promptIndex: 0 }];
     const first = pickRandomIcebreaker(singlePool, [], null);
     expect(first).toEqual({
-      selection: { cardId: '00-fool', promptIndex: 0 },
-      nextHistory: ['00-fool:0'],
+      selection: { cardId: 'classic-00-fool', promptIndex: 0 },
+      nextHistory: ['classic-00-fool:0'],
     });
 
     const second = pickRandomIcebreaker(
@@ -90,27 +90,34 @@ describe('icebreaker domain picker', () => {
       first?.selection ?? null,
     );
     expect(second).toEqual({
-      selection: { cardId: '00-fool', promptIndex: 0 },
-      nextHistory: ['00-fool:0'],
+      selection: { cardId: 'classic-00-fool', promptIndex: 0 },
+      nextHistory: ['classic-00-fool:0'],
     });
   });
 
   it('prunes stale history keys from removed cards while continuing seamlessly with remaining unseen prompts', () => {
     const drawn: DrawnSlot[] = [
-      { position: 1, cardId: '01-magician', modifierId: null, revealed: true },
+      { position: 1, cardId: 'classic-01-magician', modifierId: null, revealed: true },
     ];
     const candidates = getRevealedSpreadPrompts(drawn);
-    const staleHistory = ['00-fool:0', '00-fool:1', '01-magician:0'] as const;
+    const staleHistory = [
+      'classic-00-fool:0',
+      'classic-00-fool:1',
+      'classic-01-magician:0',
+    ] as const;
 
     const result = pickRandomIcebreaker(
       candidates,
       staleHistory,
-      { cardId: '01-magician', promptIndex: 0 },
+      { cardId: 'classic-01-magician', promptIndex: 0 },
       () => 0,
     );
 
     expect(result).not.toBeNull();
-    expect(result?.selection).toEqual({ cardId: '01-magician', promptIndex: 1 });
-    expect(result?.nextHistory).toEqual(['01-magician:0', '01-magician:1']);
+    expect(result?.selection).toEqual({ cardId: 'classic-01-magician', promptIndex: 1 });
+    expect(result?.nextHistory).toEqual([
+      'classic-01-magician:0',
+      'classic-01-magician:1',
+    ]);
   });
 });

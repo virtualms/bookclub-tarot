@@ -154,11 +154,20 @@ describe('Integration — Automated Accessibility (axe-core, FR-007, SC-002)', (
     // Reading page decorative divider
     expectDecorativeDividerOnly();
 
-    // Album gallery
+    // Album gallery (Classic default, Writers, and All decks)
     fireEvent.click(container.querySelector('[data-mode="album"]')!);
     expect(container.querySelector('[data-testid="album-view"]')).not.toBeNull();
     expectDecorativeDividerOnly();
     await expectNoA11yViolations(container);
+
+    const albumDeckFilter = container.querySelector<HTMLSelectElement>(
+      '[data-testid="album-deck-filter"]',
+    )!;
+    fireEvent.change(albumDeckFilter, { target: { value: 'writers' } });
+    await expectNoA11yViolations(container);
+    fireEvent.change(albumDeckFilter, { target: { value: 'all' } });
+    await expectNoA11yViolations(container);
+    fireEvent.change(albumDeckFilter, { target: { value: 'classic' } });
 
     // Album inspection dialog + artwork lightbox
     fireEvent.click(container.querySelector('[data-action="open-album-card"]')!);

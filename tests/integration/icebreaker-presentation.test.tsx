@@ -81,8 +81,8 @@ describe('Integration — Icebreaker Prompt Picker & Presentation Mode (US1–US
     );
 
     const expectedTotalPrompts =
-      getCardById('00-fool').discussionHints.it.length +
-      getCardById('09-hermit').discussionHints.it.length;
+      getCardById('classic-00-fool').discussionHints.it.length +
+      getCardById('classic-09-hermit').discussionHints.it.length;
 
     const tableIcebreakerBtn = container.querySelector<HTMLButtonElement>(
       '[data-action="pick-table-icebreaker"]',
@@ -169,7 +169,7 @@ describe('Integration — Icebreaker Prompt Picker & Presentation Mode (US1–US
     )!;
     expect(dialog.querySelector('[data-icebreaker-highlighted="true"]')).toBeNull();
 
-    const cardPromptsCount = getCardById('00-fool').discussionHints.it.length;
+    const cardPromptsCount = getCardById('classic-00-fool').discussionHints.it.length;
     const pickedTexts = new Set<string>();
     const cardIcebreakerBtn = dialog.querySelector<HTMLButtonElement>(
       '[data-action="pick-card-icebreaker"]',
@@ -220,7 +220,7 @@ describe('Integration — Icebreaker Prompt Picker & Presentation Mode (US1–US
     fireEvent.click(container.querySelector('[data-mode="reading"]')!);
     expect(
       container.querySelector('[data-testid="icebreaker-spotlight-text"]')?.textContent,
-    ).toBe(getCardById('00-fool').discussionHints.en[0]);
+    ).toBe(getCardById('classic-00-fool').discussionHints.en[0]);
     expect(
       container.querySelector('[data-testid="icebreaker-spotlight-lens"]')?.textContent,
     ).toContain('Setting');
@@ -326,7 +326,7 @@ describe('Integration — Icebreaker Prompt Picker & Presentation Mode (US1–US
       expect(copyFn).toHaveBeenCalledTimes(1);
     });
     const sharedUrl = copyFn.mock.calls[0]?.[0] as string;
-    expect(sharedUrl).toContain('#r=1.it.00:s,09');
+    expect(sharedUrl).toContain('#r=1.it.c00:s,c09');
     const persistedRaw = JSON.stringify(storage.dump());
     expect(persistedRaw).not.toContain('isPresentationMode');
     expect(persistedRaw).not.toContain('icebreaker');

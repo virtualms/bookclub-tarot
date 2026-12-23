@@ -7,7 +7,7 @@ import {
 } from '../../src/domain/share-url';
 import type { DrawnSlot } from '../../src/domain/types';
 
-describe('Shareable Reading URL Codec (FR-001, FR-005, SC-001, SC-002)', () => {
+describe('Shareable Reading URL Codec — Multi-Deck Prefixes & Legacy Classic Compatibility', () => {
   it('returns empty string for empty spreads and none for non-share hashes', () => {
     expect(encodeShareHash({ locale: 'it', drawn: [] })).toBe('');
     expect(
@@ -21,26 +21,92 @@ describe('Shareable Reading URL Codec (FR-001, FR-005, SC-001, SC-002)', () => {
     expect(decodeShareHash('#section-top')).toEqual({ kind: 'none' });
   });
 
-  it('round-trips a 5-card reading with mixed modifiers, concealed cards, and both locales', () => {
+  it('round-trips a 5-card Classic reading using deck-prefixed tokens with modifiers, concealed cards, and locale', () => {
     const drawn: DrawnSlot[] = [
-      { position: 1, cardId: '00-fool', modifierId: 'setting', revealed: true },
-      { position: 2, cardId: '06-lovers', modifierId: null, revealed: false },
-      { position: 3, cardId: '13-death', modifierId: 'turning-point', revealed: true },
-      { position: 4, cardId: '16-tower', modifierId: 'tension', revealed: false },
-      { position: 5, cardId: '21-world', modifierId: 'resonance', revealed: true },
+      { position: 1, cardId: 'classic-00-fool', modifierId: 'setting', revealed: true },
+      { position: 2, cardId: 'classic-06-lovers', modifierId: null, revealed: false },
+      {
+        position: 3,
+        cardId: 'classic-13-death',
+        modifierId: 'turning-point',
+        revealed: true,
+      },
+      { position: 4, cardId: 'classic-16-tower', modifierId: 'tension', revealed: false },
+      {
+        position: 5,
+        cardId: 'classic-21-world',
+        modifierId: 'resonance',
+        revealed: true,
+      },
     ];
 
     const hash = encodeShareHash({ locale: 'en', drawn });
-    expect(hash).toBe(`${SHARE_HASH_PREFIX}1.en.00:s,06h,13:t,16h:n,21:r`);
+    expect(hash).toBe(`${SHARE_HASH_PREFIX}1.en.c00:s,c06h,c13:t,c16h:n,c21:r`);
 
     const decoded = decodeShareHash(hash);
     expect(decoded).toEqual({
       kind: 'ok',
       payload: {
+        deckId: 'classic',
         locale: 'en',
-        drawnCardIds: ['00-fool', '06-lovers', '13-death', '16-tower', '21-world'],
+        drawnCardIds: [
+          'classic-00-fool',
+          'classic-06-lovers',
+          'classic-13-death',
+          'classic-16-tower',
+          'classic-21-world',
+        ],
         modifiers: ['setting', null, 'turning-point', 'tension', 'resonance'],
         revealed: [true, false, true, false, true],
+        dealFaceDown: false,
+      },
+    });
+  });
+
+  it('round-trips a Famous Writers reading using the w prefix without colliding with Classic IDs', () => {
+    const drawn: DrawnSlot[] = [
+      {
+        position: 1,
+        cardId: 'writers-00-cervantes',
+        modifierId: 'setting',
+        revealed: true,
+      },
+      { position: 2, cardId: 'writers-09-woolf', modifierId: null, revealed: false },
+      {
+        position: 3,
+        cardId: 'writers-22-tolkien',
+        modifierId: 'resonance',
+        revealed: true,
+      },
+    ];
+
+    const hash = encodeShareHash({ locale: 'it', drawn });
+    expect(hash).toBe(`${SHARE_HASH_PREFIX}1.it.w00:s,w09h,w22:r`);
+
+    const decoded = decodeShareHash(hash);
+    expect(decoded).toEqual({
+      kind: 'ok',
+      payload: {
+        deckId: 'writers',
+        locale: 'it',
+        drawnCardIds: ['writers-00-cervantes', 'writers-09-woolf', 'writers-22-tolkien'],
+        modifiers: ['setting', null, 'resonance'],
+        revealed: [true, false, true],
+        dealFaceDown: false,
+      },
+    });
+  });
+
+  it('decodes legacy unprefixed Classic share URLs cleanly for 100% backward compatibility', () => {
+    const decoded = decodeShareHash('#r=1.it.00:s,09h,19:r');
+    expect(decoded).toEqual({
+      kind: 'ok',
+      payload: {
+        deckId: 'classic',
+        locale: 'it',
+        drawnCardIds: ['classic-00-fool', 'classic-09-hermit', 'classic-19-sun'],
+        modifiers: ['setting', null, 'resonance'],
+        revealed: [true, false, true],
         dealFaceDown: false,
       },
     });
@@ -50,23 +116,31 @@ describe('Shareable Reading URL Codec (FR-001, FR-005, SC-001, SC-002)', () => {
     const url = buildShareUrl('https://bookclub.example/tarot/?utm=chat#r=1.it.00', {
       locale: 'it',
       drawn: [
-        { position: 1, cardId: '09-hermit', modifierId: 'character', revealed: true },
+        {
+          position: 1,
+          cardId: 'classic-09-hermit',
+          modifierId: 'character',
+          revealed: true,
+        },
       ],
     });
-    expect(url).toBe('https://bookclub.example/tarot/?utm=chat#r=1.it.09:c');
+    expect(url).toBe('https://bookclub.example/tarot/?utm=chat#r=1.it.c09:c');
   });
 
-  it('recovers partial valid prefixes cleanly while deduplicating, truncating >5 cards, and dropping invalid modifiers', () => {
-    const partial = decodeShareHash('#r=1.it.00:s,00:t,99,09:bogus,16h:n,19,20,21');
+  it('recovers partial valid prefixes cleanly while deduplicating, truncating >5 cards, dropping invalid modifiers, and rejecting mixed decks', () => {
+    const partial = decodeShareHash(
+      '#r=1.it.c00:s,c00:t,c99,w01,c09:bogus,c16h:n,c19,c20,c21',
+    );
     expect(partial.kind).toBe('partial');
     if (partial.kind === 'partial') {
+      expect(partial.payload.deckId).toBe('classic');
       expect(partial.payload.locale).toBe('it');
       expect(partial.payload.drawnCardIds).toEqual([
-        '00-fool',
-        '09-hermit',
-        '16-tower',
-        '19-sun',
-        '20-judgement',
+        'classic-00-fool',
+        'classic-09-hermit',
+        'classic-16-tower',
+        'classic-19-sun',
+        'classic-20-judgement',
       ]);
       expect(partial.payload.modifiers).toEqual(['setting', null, 'tension', null, null]);
       expect(partial.payload.revealed).toEqual([true, true, false, true, true]);
@@ -75,19 +149,21 @@ describe('Shareable Reading URL Codec (FR-001, FR-005, SC-001, SC-002)', () => {
     const badLocale = decodeShareHash('#r=1.fr.02');
     expect(badLocale.kind).toBe('partial');
     if (badLocale.kind === 'partial') {
+      expect(badLocale.payload.deckId).toBe('classic');
       expect(badLocale.payload.locale).toBe('it');
-      expect(badLocale.payload.drawnCardIds).toEqual(['02-high-priestess']);
+      expect(badLocale.payload.drawnCardIds).toEqual(['classic-02-high-priestess']);
     }
   });
 
-  it('returns invalid without throwing on corrupted, unsupported-version, or empty share hashes', () => {
+  it('returns invalid without throwing on corrupted, unsupported-version, unknown-prefix, or empty share hashes', () => {
     const invalidInputs = [
       '#r=',
       '#r=garbage',
-      '#r=2.it.00',
+      '#r=2.it.c00',
       '#r=1.it.',
       '#r=1.it.99,xx',
-      '#r=1.it.00.extra',
+      '#r=1.it.z00,z01',
+      '#r=1.it.c00.extra',
       'r=1.en.abc:def',
     ];
 

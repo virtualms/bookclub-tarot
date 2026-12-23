@@ -12,13 +12,14 @@ import {
   resetReading,
   revealAllCards,
   revealCard,
+  selectDeck,
   setCardModifier,
   setCopyStatus,
   setDealFaceDown,
   setLocale,
   stepCardDetail,
 } from '../../src/domain/reading';
-import { CARD_IDS, MODIFIER_IDS } from '../../src/domain/types';
+import { CARD_IDS, MODIFIER_IDS, WRITER_CARD_IDS } from '../../src/domain/types';
 
 function deterministicRng(): () => number {
   let step = 0;
@@ -297,22 +298,23 @@ describe('Reading State Engine — Reorder Drawn Cards (US5)', () => {
     const rng = deterministicRng();
     let state = createInitialReadingState(
       {
+        deckId: 'classic',
         locale: 'it',
-        drawnCardIds: ['00-fool', '09-hermit', '16-tower'],
+        drawnCardIds: ['classic-00-fool', 'classic-09-hermit', 'classic-16-tower'],
         modifiers: ['setting', null, 'resonance'],
         revealed: [true, false, true],
       },
       rng,
     );
 
-    state = openCardDetail(state, 2); // 16-tower is active
+    state = openCardDetail(state, 2); // classic-16-tower is active
 
-    // Move index 2 ('16-tower') to index 0
+    // Move index 2 ('classic-16-tower') to index 0
     state = reorderCards(state, 2, 0);
     expect(state.drawn.map((s) => s.cardId)).toEqual([
-      '16-tower',
-      '00-fool',
-      '09-hermit',
+      'classic-16-tower',
+      'classic-00-fool',
+      'classic-09-hermit',
     ]);
     expect(state.drawn.map((s) => s.position)).toEqual([1, 2, 3]);
     expect(state.drawn.map((s) => s.modifierId)).toEqual(['resonance', 'setting', null]);
@@ -323,5 +325,43 @@ describe('Reading State Engine — Reorder Drawn Cards (US5)', () => {
     expect(reorderCards(state, 0, 0)).toBe(state);
     expect(reorderCards(state, -1, 1)).toBe(state);
     expect(reorderCards(state, 0, 3)).toBe(state);
+  });
+});
+
+describe('Reading State Engine — Multi-Deck Selection & Pool Isolation (011)', () => {
+  it('defaults to Classic, treats re-selecting active deck as no-op, resets on switch, and keeps Writers draws/redraws strictly isolated', () => {
+    const rng = deterministicRng();
+    let state = createInitialReadingState(undefined, rng);
+    expect(state.deckId).toBe('classic');
+
+    state = setLocale(setDealFaceDown(state, true), 'en');
+    state = drawNextCard(state, rng);
+    expect(state.drawn).toHaveLength(1);
+    expect(state.drawn[0]?.cardId.startsWith('classic-')).toBe(true);
+
+    // Re-selecting already-active deck is a no-op
+    expect(selectDeck(state, 'classic', rng)).toBe(state);
+
+    // Switching to writers clears drawn cards, shuffles 23 writers cards, preserves locale & dealFaceDown
+    state = selectDeck(state, 'writers', rng);
+    expect(state.deckId).toBe('writers');
+    expect(state.locale).toBe('en');
+    expect(state.dealFaceDown).toBe(true);
+    expect(state.drawn).toEqual([]);
+    expect(state.remainingPool).toHaveLength(23);
+    expect(state.remainingPool.every((id) => WRITER_CARD_IDS.includes(id as never))).toBe(
+      true,
+    );
+
+    // Draw all 5 & reveal & redraw 25 times -> zero Classic card leakage
+    state = revealAllCards(drawAllRemainingCards(state, rng));
+    expect(state.drawn).toHaveLength(5);
+    expect(state.drawn.every((s) => s.cardId.startsWith('writers-'))).toBe(true);
+
+    for (let i = 0; i < 25; i += 1) {
+      state = redrawCard(state, 0, rng);
+      expect(state.drawn.every((s) => s.cardId.startsWith('writers-'))).toBe(true);
+      expect(new Set(state.drawn.map((s) => s.cardId)).size).toBe(5);
+    }
   });
 });

@@ -69,7 +69,7 @@ describe('Integration — Shareable Reading Link (US1)', () => {
 
     const copiedUrl = copyFn.mock.calls[0]![0] as string;
     expect(copiedUrl).toMatch(
-      /^https:\/\/bookclub\.example\/tarot\/#r=1\.en\.\d{2}:t,\d{2}h$/,
+      /^https:\/\/bookclub\.example\/tarot\/#r=1\.en\.c\d{2}:t,c\d{2}h$/,
     );
     expect(container.querySelector('[data-testid="share-status-banner"]')).not.toBeNull();
 
@@ -122,14 +122,15 @@ describe('Integration — Shareable Reading Link (US1)', () => {
     const concealedCards = container.querySelectorAll('[data-action="reveal-card"]');
     expect(openCards).toHaveLength(2);
     expect(concealedCards).toHaveLength(1);
-    expect(openCards[0]?.getAttribute('data-card-id')).toBe('09-hermit');
-    expect(openCards[1]?.getAttribute('data-card-id')).toBe('21-world');
+    expect(openCards[0]?.getAttribute('data-card-id')).toBe('classic-09-hermit');
+    expect(openCards[1]?.getAttribute('data-card-id')).toBe('classic-21-world');
 
     // Hydrated shared spread was saved to storage immediately
+    expect(loadReadingSession(staleStorage).deckId).toBe('classic');
     expect(loadReadingSession(staleStorage).drawnCardIds).toEqual([
-      '09-hermit',
-      '16-tower',
-      '21-world',
+      'classic-09-hermit',
+      'classic-16-tower',
+      'classic-21-world',
     ]);
     expect(loadReadingSession(staleStorage).revealed).toEqual([true, false, true]);
 
@@ -162,8 +163,8 @@ describe('Integration — Shareable Reading Link (US1)', () => {
     expect(dismissNoticeBtn.getAttribute('title')).toBe('Chiudi avviso');
     const openCards = container.querySelectorAll('[data-action="open-card"]');
     expect(openCards).toHaveLength(2);
-    expect(openCards[0]?.getAttribute('data-card-id')).toBe('00-fool');
-    expect(openCards[1]?.getAttribute('data-card-id')).toBe('16-tower');
+    expect(openCards[0]?.getAttribute('data-card-id')).toBe('classic-00-fool');
+    expect(openCards[1]?.getAttribute('data-card-id')).toBe('classic-16-tower');
 
     fireEvent.click(dismissNoticeBtn);
     await waitFor(() => {
@@ -204,9 +205,25 @@ describe('Integration — Shareable Reading Link (US1)', () => {
     expect(document.documentElement.lang).toBe('en');
     const cards = container.querySelectorAll('[data-action="open-card"]');
     expect(cards).toHaveLength(2);
-    expect(cards[0]?.getAttribute('data-card-id')).toBe('01-magician');
-    expect(cards[1]?.getAttribute('data-card-id')).toBe('19-sun');
+    expect(cards[0]?.getAttribute('data-card-id')).toBe('classic-01-magician');
+    expect(cards[1]?.getAttribute('data-card-id')).toBe('classic-19-sun');
     expect(container.querySelector('[data-testid="share-invalid-notice"]')).toBeNull();
+
+    // Same-tab navigation to Famous Writers share hash switches deck & hydrates writers cards
+    window.history.replaceState(null, '', '/#r=1.it.w00:s,w14:r');
+    fireEvent(window, new Event('hashchange'));
+
+    expect(
+      (
+        container.querySelector(
+          '[data-testid="reading-deck-select"]',
+        ) as HTMLSelectElement
+      ).value,
+    ).toBe('writers');
+    const writerCards = container.querySelectorAll('[data-action="open-card"]');
+    expect(writerCards).toHaveLength(2);
+    expect(writerCards[0]?.getAttribute('data-card-id')).toBe('writers-00-cervantes');
+    expect(writerCards[1]?.getAttribute('data-card-id')).toBe('writers-14-calvino');
 
     // Same-tab navigation to partial/malformed hash recovers cleanly with notice
     window.history.replaceState(null, '', '/#r=1.it.09,09,99');
@@ -218,6 +235,6 @@ describe('Integration — Shareable Reading Link (US1)', () => {
     expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(1);
     expect(
       container.querySelector('[data-action="open-card"]')?.getAttribute('data-card-id'),
-    ).toBe('09-hermit');
+    ).toBe('classic-09-hermit');
   });
 });

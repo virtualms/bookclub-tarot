@@ -1,11 +1,12 @@
 import { motion, useReducedMotion } from 'motion/react';
-import { CARD_BACK_IMAGE_PATH } from '../data/deck';
+import { useEffect, useState } from 'react';
 import { getUiCopy } from '../data/i18n';
 import { MAX_SPREAD_CARDS } from '../domain/reading';
-import type { Locale } from '../domain/types';
+import type { DeckDefinition, Locale } from '../domain/types';
 import { CARD_HOVER_SPRING, DECK_SHUFFLE_KEYFRAMES } from '../motion/presets';
 
 export interface DeckStackProps {
+  readonly deck: DeckDefinition;
   readonly locale: Locale;
   readonly drawnCount: number;
   readonly shuffleVersion: number;
@@ -14,10 +15,11 @@ export interface DeckStackProps {
 
 /**
  * Interactive tabletop Tarot deck stack positioned beside the spread slots.
- * Clicking or activating the deck draws the next card directly and plays a
- * non-blocking GPU riffle animation whenever a New Reading reshuffles the deck.
+ * Renders the active deck's dedicated card back artwork with graceful broken-image
+ * fallback and plays a non-blocking GPU riffle animation on reshuffle or deck switch.
  */
 export function DeckStack({
+  deck,
   locale,
   drawnCount,
   shuffleVersion,
@@ -25,6 +27,12 @@ export function DeckStack({
 }: DeckStackProps) {
   const copy = getUiCopy(locale);
   const prefersReducedMotion = useReducedMotion();
+  const [backBroken, setBackBroken] = useState(false);
+
+  useEffect(() => {
+    setBackBroken(false);
+  }, [deck.cardBackImagePath]);
+
   const isFull = drawnCount >= MAX_SPREAD_CARDS;
   const shouldAnimateShuffle = shuffleVersion > 0 && !prefersReducedMotion;
   const deckLabel = isFull ? copy.deckLimitReached : copy.drawCardAria;
@@ -33,6 +41,7 @@ export function DeckStack({
     <aside
       className="deck-station"
       data-testid="deck-station"
+      data-deck-id={deck.id}
       aria-label={copy.deckHeading}
     >
       <div className="slot-header">
@@ -73,12 +82,13 @@ export function DeckStack({
           transition={DECK_SHUFFLE_KEYFRAMES.transition}
         >
           <img
-            className="deck-stack-img"
-            src={CARD_BACK_IMAGE_PATH}
-            alt={copy.deckBackAlt}
+            className={`deck-stack-img ${backBroken ? 'tarot-card-img--broken' : ''}`}
+            src={deck.cardBackImagePath}
+            alt={deck.deckBackAlt[locale]}
             width={600}
             height={960}
             decoding="async"
+            onError={() => setBackBroken(true)}
           />
         </motion.span>
       </motion.button>

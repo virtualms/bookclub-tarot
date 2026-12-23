@@ -8,6 +8,7 @@ html {
   color-scheme: dark;
   background-color: var(--bg-velvet-deep);
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {

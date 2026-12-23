@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react';
 import type { RefObject } from 'react';
+import { DECK_CATALOG } from '../data/decks';
 import { getUiCopy } from '../data/i18n';
 import { MAX_SPREAD_CARDS } from '../domain/reading';
-import type { CopyStatus, Locale } from '../domain/types';
+import type { CopyStatus, DeckId, Locale } from '../domain/types';
 import type { ShareNotice, ShareStatus } from '../hooks/useReadingSession';
 import { STATUS_BANNER_VARIANTS } from '../motion/presets';
 import {
@@ -16,6 +17,7 @@ import {
 
 export interface DeckAltarProps {
   readonly locale: Locale;
+  readonly activeDeckId: DeckId;
   readonly drawnCount: number;
   readonly revealedCount: number;
   readonly dealFaceDown: boolean;
@@ -23,6 +25,7 @@ export interface DeckAltarProps {
   readonly copyStatus: CopyStatus;
   readonly shareStatus: ShareStatus;
   readonly shareNotice: ShareNotice;
+  readonly onSelectDeck: (deckId: DeckId) => void;
   readonly onDrawAll: () => void;
   readonly onToggleDealFaceDown: () => void;
   readonly onRevealAll: () => void;
@@ -46,6 +49,7 @@ export interface DeckAltarProps {
  */
 export function DeckAltar({
   locale,
+  activeDeckId,
   drawnCount,
   revealedCount,
   dealFaceDown,
@@ -53,6 +57,7 @@ export function DeckAltar({
   copyStatus,
   shareStatus,
   shareNotice,
+  onSelectDeck,
   onDrawAll,
   onToggleDealFaceDown,
   onRevealAll,
@@ -78,6 +83,21 @@ export function DeckAltar({
       <div className="deck-controls">
         <div className="deck-commands-row">
           <div className="action-bar">
+            <select
+              className="deck-select"
+              data-action="select-deck"
+              data-testid="reading-deck-select"
+              aria-label={copy.deckSelectAria}
+              value={activeDeckId}
+              onChange={(event) => onSelectDeck(event.target.value as DeckId)}
+            >
+              {DECK_CATALOG.map((deck) => (
+                <option key={deck.id} value={deck.id}>
+                  {deck.name[locale]}
+                </option>
+              ))}
+            </select>
+
             <button
               type="button"
               className="btn btn--primary"

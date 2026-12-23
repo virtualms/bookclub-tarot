@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { useState } from 'react';
-import { CARD_BACK_IMAGE_PATH } from '../data/deck';
+import { getDeckById } from '../data/decks';
 import { getUiCopy } from '../data/i18n';
 import type {
   Locale,
@@ -53,7 +53,9 @@ export function TarotCard({
   buttonRef,
 }: TarotCardProps) {
   const [imageBroken, setImageBroken] = useState(false);
+  const [backBroken, setBackBroken] = useState(false);
 
+  const deck = getDeckById(card.deckId);
   const copy = getUiCopy(locale);
   const title = card.title[locale];
   const modifierLabel = modifier ? modifier.label[locale] : null;
@@ -97,13 +99,14 @@ export function TarotCard({
       >
         <span className="tarot-card-face tarot-card-face--back" aria-hidden="true">
           <img
-            className="tarot-card-img"
-            src={CARD_BACK_IMAGE_PATH}
+            className={`tarot-card-img ${backBroken ? 'tarot-card-img--broken' : ''}`}
+            src={deck.cardBackImagePath}
             alt=""
             width={600}
             height={960}
             loading="eager"
             decoding="sync"
+            onError={() => setBackBroken(true)}
           />
         </span>
 

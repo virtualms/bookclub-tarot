@@ -834,7 +834,9 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     await page.locator('[data-action="clear-album-search"]').click();
     await expect(page.locator('[data-action="open-album-card"]')).toHaveCount(22);
 
-    await page.locator('[data-action="open-album-card"][data-card-id="00-fool"]').click();
+    await page
+      .locator('[data-action="open-album-card"][data-card-id="classic-00-fool"]')
+      .click();
     const albumDialog = page.locator('dialog[aria-labelledby="album-detail-title"]');
     await expect(albumDialog).toBeVisible();
     await expect(albumDialog.locator('[data-action="redraw-detail-card"]')).toHaveCount(
@@ -1028,5 +1030,114 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
       .withTags(['wcag2a', 'wcag2aa'])
       .analyze();
     expect(axeSettingsDivider.violations).toEqual([]);
+  });
+
+  test('supports multi-deck Reading dropdown (default Classic, switch to Famous Writers, persist & share) and Album deck filter (Classic 22, Writers 22, All 44) with >=44px mobile targets and axe WCAG AA (011)', async ({
+    page,
+  }) => {
+    await page.goto('./');
+
+    // Reading page defaults to Classic deck with classic/card-back.webp
+    const readingDeckSelect = page.getByTestId('reading-deck-select');
+    await expect(readingDeckSelect).toBeVisible();
+    await expect(readingDeckSelect).toHaveValue('classic');
+    await expect(page.locator('.deck-stack-img')).toHaveAttribute(
+      'src',
+      './cards/classic/card-back.webp',
+    );
+
+    const viewport = page.viewportSize();
+    if (viewport && viewport.width <= 760) {
+      const selectBox = await readingDeckSelect.boundingBox();
+      expect(selectBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+
+    // Switch to Famous Writers -> updates card back, resets spread cleanly, draws 5 unique writer cards
+    await readingDeckSelect.selectOption('writers');
+    await expect(readingDeckSelect).toHaveValue('writers');
+    await expect(page.locator('.deck-stack-img')).toHaveAttribute(
+      'src',
+      './cards/writers/card-back.webp',
+    );
+    await page.locator('[data-action="draw-all"]').click();
+    await expect(page.locator('[data-action="open-card"]')).toHaveCount(5);
+
+    const drawnWriterIds = await page
+      .locator('[data-action="open-card"]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('data-card-id')));
+    expect(new Set(drawnWriterIds).size).toBe(5);
+    expect(drawnWriterIds.every((id) => id?.startsWith('writers-'))).toBe(true);
+
+    // Zero horizontal overflow and axe WCAG AA pass on Writers Reading table
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      ),
+    ).toBe(false);
+    const axeReadingWriters = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(axeReadingWriters.violations).toEqual([]);
+
+    // Reload preserves Famous Writers deck & drawn cards
+    await page.reload();
+    await expect(page.getByTestId('reading-deck-select')).toHaveValue('writers');
+    const reloadedWriterIds = await page
+      .locator('[data-action="open-card"]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('data-card-id')));
+    expect(reloadedWriterIds).toEqual(drawnWriterIds);
+
+    // Open Album -> defaults to Classic (22) without affecting Reading's Writers deck
+    const modeNav = page.locator('nav.mode-nav');
+    await modeNav.locator('[data-mode="album"]').click();
+    const albumDeckFilter = page.getByTestId('album-deck-filter');
+    await expect(albumDeckFilter).toBeVisible();
+    await expect(albumDeckFilter).toHaveValue('classic');
+    await expect(page.locator('[data-action="open-album-card"]')).toHaveCount(22);
+
+    if (viewport && viewport.width <= 760) {
+      const filterBox = await albumDeckFilter.boundingBox();
+      expect(filterBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+
+    // Switch Album filter to Famous Writers (23) -> inspect Cervantes card (generated WebP loaded)
+    await albumDeckFilter.selectOption('writers');
+    await expect(page.locator('[data-action="open-album-card"]')).toHaveCount(23);
+    await page
+      .locator('[data-action="open-album-card"][data-card-id="writers-00-cervantes"]')
+      .click();
+    const albumDialog = page.locator('dialog[aria-labelledby="album-detail-title"]');
+    await expect(albumDialog).toBeVisible();
+    await expect(albumDialog).toContainText('Miguel de Cervantes');
+    await page.keyboard.press('Escape');
+    await expect(albumDialog).not.toBeVisible();
+
+    // Switch Album filter to All decks (45) -> zero overflow + axe WCAG AA
+    await albumDeckFilter.selectOption('all');
+    await expect(page.locator('[data-action="open-album-card"]')).toHaveCount(45);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      ),
+    ).toBe(false);
+    const axeAlbumAll = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(axeAlbumAll.violations).toEqual([]);
+
+    // Return to Reading -> Writers reading spread untouched
+    await modeNav.locator('[data-mode="reading"]').click();
+    await expect(page.getByTestId('reading-deck-select')).toHaveValue('writers');
+    await expect(page.locator('[data-action="open-card"]')).toHaveCount(5);
+
+    // Hydrate a shared Writers URL directly (#r=1.en.w00:s,w09:r)
+    await page.goto('./#r=1.en.w00:s,w09:r');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.getByTestId('reading-deck-select')).toHaveValue('writers');
+    await expect(page.locator('[data-action="open-card"]')).toHaveCount(2);
+    await expect(page.locator('[data-action="open-card"]').first()).toHaveAttribute(
+      'data-card-id',
+      'writers-00-cervantes',
+    );
   });
 });

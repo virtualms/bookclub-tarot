@@ -1,14 +1,17 @@
 import { useState } from 'react';
+import { DECK_CATALOG } from '../data/decks';
 import { getUiCopy } from '../data/i18n';
-import type { CardId, Locale, TarotCard } from '../domain/types';
+import type { AlbumDeckFilter, CardId, Locale, TarotCard } from '../domain/types';
 import { ArtNouveauFrameSvg } from './artwork/ArtNouveauFrameSvg';
 import { CloseIcon, SearchIcon } from './icons/UiIcons';
 
 export interface AlbumViewProps {
   readonly locale: Locale;
+  readonly deckFilter: AlbumDeckFilter;
   readonly query: string;
   readonly cards: readonly TarotCard[];
   readonly totalCount: number;
+  readonly onDeckFilterChange: (filter: AlbumDeckFilter) => void;
   readonly onQueryChange: (query: string) => void;
   readonly onOpenCard: (cardId: CardId) => void;
   readonly registerAlbumCardRef: (
@@ -18,15 +21,17 @@ export interface AlbumViewProps {
 }
 
 /**
- * Read-only 22 Major Arcana collector gallery with live search filtering by
- * title, Roman numeral, or literary keyword, canonical ordering, and tactile
+ * Read-only multi-deck collector gallery with deck filter, live search filtering
+ * by title, Roman numeral, or literary keyword, canonical ordering, and tactile
  * Art Nouveau collector framing.
  */
 export function AlbumView({
   locale,
+  deckFilter,
   query,
   cards,
   totalCount,
+  onDeckFilterChange,
   onQueryChange,
   onOpenCard,
   registerAlbumCardRef,
@@ -50,6 +55,22 @@ export function AlbumView({
       aria-labelledby="album-heading"
     >
       <div className="album-toolbar">
+        <select
+          className="deck-select album-deck-filter"
+          data-action="filter-album-deck"
+          data-testid="album-deck-filter"
+          aria-label={copy.albumDeckFilterAria}
+          value={deckFilter}
+          onChange={(event) => onDeckFilterChange(event.target.value as AlbumDeckFilter)}
+        >
+          {DECK_CATALOG.map((deck) => (
+            <option key={deck.id} value={deck.id}>
+              {deck.name[locale]}
+            </option>
+          ))}
+          <option value="all">{copy.albumAllDecksOption}</option>
+        </select>
+
         <div className="album-search">
           <span className="album-search__icon" aria-hidden="true">
             <SearchIcon size={16} />

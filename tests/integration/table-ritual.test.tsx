@@ -304,12 +304,14 @@ describe('Integration — Tactile Table Ritual (US2–US6)', () => {
     ).map((el) => el.getAttribute('data-card-id'));
     expect(idsAfterDrop).toEqual([idsInitial[2], idsInitial[1], idsInitial[0]]);
 
-    // Share URL reflects the reordered sequence
+    // Share URL reflects the reordered sequence with Classic prefix
     fireEvent.click(container.querySelector('[data-action="share-spread"]')!);
     await waitFor(() => expect(copyFn).toHaveBeenCalledTimes(1));
-    const expectedNums = idsAfterDrop.map((id) => id!.slice(0, 2));
+    const expectedTokens = idsAfterDrop.map(
+      (id) => `c${id!.replace(/^classic-/, '').slice(0, 2)}`,
+    );
     expect(copyFn.mock.calls[0]![0]).toBe(
-      `https://bookclub.example/#r=1.it.${expectedNums[0]},${expectedNums[1]},${expectedNums[2]}:r`,
+      `https://bookclub.example/#r=1.it.${expectedTokens[0]},${expectedTokens[1]},${expectedTokens[2]}:r`,
     );
   });
 

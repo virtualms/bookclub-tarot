@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
-import { TAROT_DECK, getCardById } from '../data/deck';
+import { getCardById, getDeckById } from '../data/decks';
 import { getUiCopy } from '../data/i18n';
 import { NARRATIVE_MODIFIERS, getModifierById } from '../data/positions';
 import { formatDiscussionGuide } from '../domain/discussion-guide';
@@ -23,6 +23,7 @@ import {
   resetReading,
   revealAllCards,
   revealCard,
+  selectDeck as selectReadingDeck,
   setCardModifier,
   setCopyStatus,
   setDealFaceDown,
@@ -34,6 +35,7 @@ import type { RandomGenerator } from '../domain/shuffle';
 import type {
   CardId,
   CopyStatus,
+  DeckId,
   Locale,
   ModifierId,
   ReadingState,
@@ -99,6 +101,7 @@ export interface UseReadingSessionResult {
   readonly togglePresentationMode: () => void;
   readonly exitPresentationMode: () => void;
   readonly reset: () => void;
+  readonly selectDeck: (deckId: DeckId) => void;
   readonly changeLocale: (locale: Locale) => void;
   readonly announceMessage: (message: string) => void;
   readonly copyGuide: () => Promise<void>;
@@ -168,6 +171,11 @@ type SessionAction =
   | { readonly type: 'TOGGLE_PRESENTATION_MODE' }
   | { readonly type: 'EXIT_PRESENTATION_MODE' }
   | { readonly type: 'RESET'; readonly rng?: RandomGenerator }
+  | {
+      readonly type: 'SELECT_DECK';
+      readonly deckId: DeckId;
+      readonly rng?: RandomGenerator;
+    }
   | {
       readonly type: 'HYDRATE_FROM_SHARE';
       readonly rawHash: string;
@@ -240,7 +248,11 @@ function createInitialSessionState(
   if (decoded.kind === 'invalid') {
     return {
       reading: createInitialReadingState(
-        { locale: restored.locale, dealFaceDown: restored.dealFaceDown },
+        {
+          deckId: restored.deckId,
+          locale: restored.locale,
+          dealFaceDown: restored.dealFaceDown,
+        },
         rng,
       ),
       reduceMotion: restored.reduceMotion,
@@ -835,6 +847,37 @@ function sessionReducer(
       };
     }
 
+    case 'SELECT_DECK': {
+      const nextReading = selectReadingDeck(reading, action.deckId, action.rng);
+      if (nextReading === reading) {
+        return current;
+      }
+      const nextDeck = getDeckById(nextReading.deckId);
+      return {
+        reading: nextReading,
+        reduceMotion: current.reduceMotion,
+        shareHydrationVersion: current.shareHydrationVersion,
+        isArtworkZoomed: false,
+        isPresentationMode: false,
+        tableIcebreaker: null,
+        tableIcebreakerHistory: [],
+        cardIcebreaker: null,
+        cardIcebreakerHistory: [],
+        dealBatch: new Map(),
+        revealBatch: new Map(),
+        detailNavDirection: 0,
+        shuffleVersion: current.shuffleVersion + 1,
+        shareStatus: 'idle',
+        shareNotice: null,
+        hydratedFromShare: current.hydratedFromShare,
+        mutationVersion: current.mutationVersion + 1,
+        announcement: nextAnnouncement(
+          current.announcement,
+          copy.announceDeckChanged(nextDeck.name[nextReading.locale]),
+        ),
+      };
+    }
+
     case 'HYDRATE_FROM_SHARE': {
       const decoded = decodeShareHash(action.rawHash);
       if (decoded.kind === 'none') {
@@ -866,7 +909,11 @@ function sessionReducer(
       return {
         ...current,
         reading: createInitialReadingState(
-          { locale: reading.locale, dealFaceDown: reading.dealFaceDown },
+          {
+            deckId: reading.deckId,
+            locale: reading.locale,
+            dealFaceDown: reading.dealFaceDown,
+          },
           action.rng,
         ),
         shareHydrationVersion: current.shareHydrationVersion + 1,
@@ -978,6 +1025,7 @@ export function useReadingSession(
       storage,
     );
   }, [
+    session.reading.deckId,
     session.reading.locale,
     session.reading.drawn,
     session.reading.dealFaceDown,
@@ -1132,6 +1180,13 @@ export function useReadingSession(
     dispatch({ type: 'RESET', rng });
   }, [rng]);
 
+  const selectDeck = useCallback(
+    (deckId: DeckId) => {
+      dispatch({ type: 'SELECT_DECK', deckId, rng });
+    },
+    [rng],
+  );
+
   const changeLocale = useCallback((locale: Locale) => {
     dispatch({ type: 'SET_LOCALE', locale });
   }, []);
@@ -1144,7 +1199,12 @@ export function useReadingSession(
     const latest = stateRef.current;
     if (!latest.drawn.some((slot) => slot.revealed)) return;
 
-    const formatted = formatDiscussionGuide(latest, TAROT_DECK, NARRATIVE_MODIFIERS);
+    const activeDeck = getDeckById(latest.deckId);
+    const formatted = formatDiscussionGuide(
+      latest,
+      activeDeck.cards,
+      NARRATIVE_MODIFIERS,
+    );
     if (!formatted) return;
 
     const ok = await copyFn(formatted);
@@ -1204,7 +1264,8 @@ export function useReadingSession(
     if (session.reading.copyStatus !== 'fallback' || session.reading.drawn.length === 0) {
       return '';
     }
-    return formatDiscussionGuide(session.reading, TAROT_DECK, NARRATIVE_MODIFIERS);
+    const activeDeck = getDeckById(session.reading.deckId);
+    return formatDiscussionGuide(session.reading, activeDeck.cards, NARRATIVE_MODIFIERS);
   }, [session.reading]);
 
   const fallbackShareText = useMemo(() => {
@@ -1253,6 +1314,7 @@ export function useReadingSession(
     togglePresentationMode,
     exitPresentationMode,
     reset,
+    selectDeck,
     changeLocale,
     announceMessage,
     copyGuide,

@@ -1,7 +1,14 @@
+import {
+  DEFAULT_DECK_ID,
+  getDeckCardIds,
+  isDeckId,
+  normalizeCardId,
+} from '../data/decks';
 import { MAX_SPREAD_CARDS } from '../domain/reading';
-import { CARD_IDS, MODIFIER_IDS } from '../domain/types';
+import { MODIFIER_IDS } from '../domain/types';
 import type {
   CardId,
+  DeckId,
   Locale,
   ModifierId,
   PersistedReadingV1,
@@ -11,6 +18,7 @@ import type {
 export const STORAGE_KEY = 'bookclub-tarot:reading:v1';
 
 export interface RestoredSession {
+  readonly deckId: DeckId;
   readonly locale: Locale;
   readonly drawnCardIds: CardId[];
   readonly modifiers: (ModifierId | null)[];
@@ -19,26 +27,30 @@ export interface RestoredSession {
   readonly reduceMotion: boolean;
 }
 
-const VALID_CARD_IDS = new Set<string>(CARD_IDS);
 const VALID_MODIFIER_IDS = new Set<string>(MODIFIER_IDS);
 
 function isLocale(value: unknown): value is Locale {
   return value === 'it' || value === 'en';
 }
 
-function parseDrawnCardIds(value: unknown): CardId[] {
+function parseDrawnCardIds(value: unknown, deckId: DeckId): CardId[] {
   if (!Array.isArray(value) || value.length > MAX_SPREAD_CARDS) {
     return [];
   }
 
-  const seen = new Set<string>();
+  const allowedDeckIds = new Set<CardId>(getDeckCardIds(deckId));
+  const seen = new Set<CardId>();
   const valid: CardId[] = [];
   for (const entry of value) {
-    if (typeof entry !== 'string' || !VALID_CARD_IDS.has(entry) || seen.has(entry)) {
+    if (typeof entry !== 'string') {
       return [];
     }
-    seen.add(entry);
-    valid.push(entry as CardId);
+    const normalized = normalizeCardId(entry);
+    if (!normalized || !allowedDeckIds.has(normalized) || seen.has(normalized)) {
+      return [];
+    }
+    seen.add(normalized);
+    valid.push(normalized);
   }
   return valid;
 }
@@ -77,6 +89,7 @@ export function loadReadingSession(
   storage: Pick<Storage, 'getItem'> | undefined = getDefaultStorage(),
 ): RestoredSession {
   const fallback: RestoredSession = {
+    deckId: DEFAULT_DECK_ID,
     locale: 'it',
     drawnCardIds: [],
     modifiers: [],
@@ -104,20 +117,34 @@ export function loadReadingSession(
       return fallback;
     }
 
+    const hasExplicitDeck = record.deckId !== undefined;
+    const deckId: DeckId = isDeckId(record.deckId) ? record.deckId : DEFAULT_DECK_ID;
     const locale: Locale = isLocale(record.locale) ? record.locale : 'it';
-    const drawnCardIds = parseDrawnCardIds(record.drawnCardIds);
+    const drawnCardIds =
+      hasExplicitDeck && !isDeckId(record.deckId)
+        ? []
+        : parseDrawnCardIds(record.drawnCardIds, deckId);
     const modifiers = parseModifiers(record.modifiers, drawnCardIds.length);
     const revealed = parseRevealed(record.revealed, drawnCardIds.length);
     const dealFaceDown = record.dealFaceDown === true;
     const reduceMotion = record.reduceMotion === true;
 
-    return { locale, drawnCardIds, modifiers, revealed, dealFaceDown, reduceMotion };
+    return {
+      deckId,
+      locale,
+      drawnCardIds,
+      modifiers,
+      revealed,
+      dealFaceDown,
+      reduceMotion,
+    };
   } catch {
     return fallback;
   }
 }
 
 export interface SaveReadingSessionInput {
+  readonly deckId?: DeckId;
   readonly locale: ReadingState['locale'];
   readonly drawn: readonly {
     readonly position?: number;
@@ -139,6 +166,7 @@ export function saveReadingSession(
 
   const payload: PersistedReadingV1 = {
     version: 1,
+    deckId: isDeckId(state.deckId) ? state.deckId : DEFAULT_DECK_ID,
     locale: state.locale,
     drawnCardIds: state.drawn.map((slot) => slot.cardId),
     modifiers: state.drawn.map((slot) => slot.modifierId),

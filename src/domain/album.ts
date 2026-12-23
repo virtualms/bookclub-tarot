@@ -1,4 +1,5 @@
-import type { CardId, Locale, TarotCard } from './types';
+import { DECK_IDS } from './types';
+import type { CardId, DeckId, Locale, TarotCard } from './types';
 
 function normalizeSearchText(value: string): string {
   return value
@@ -8,9 +9,11 @@ function normalizeSearchText(value: string): string {
     .trim();
 }
 
+const DECK_ORDER = new Map<DeckId, number>(DECK_IDS.map((id, idx) => [id, idx]));
+
 /**
- * Filter Major Arcana cards for the collector Album view while preserving
- * canonical ascending `arcanaNumber` order (0 through XXI).
+ * Filter cards for the collector Album view while preserving canonical deck order
+ * and ascending `arcanaNumber` order (0 through XXI) within each deck.
  * Matches case- and diacritic-insensitively across localized title, Roman numeral,
  * arcana number, and localized literary keywords.
  */
@@ -19,7 +22,13 @@ export function filterAlbumCards(
   query: string,
   locale: Locale,
 ): readonly TarotCard[] {
-  const ordered = [...deck].sort((a, b) => a.arcanaNumber - b.arcanaNumber);
+  const ordered = [...deck].sort((a, b) => {
+    const deckDiff = (DECK_ORDER.get(a.deckId) ?? 0) - (DECK_ORDER.get(b.deckId) ?? 0);
+    if (deckDiff !== 0) {
+      return deckDiff;
+    }
+    return a.arcanaNumber - b.arcanaNumber;
+  });
   const normalizedQuery = normalizeSearchText(query);
   if (!normalizedQuery) {
     return ordered;

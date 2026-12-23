@@ -13,11 +13,11 @@ import { PresentationBar } from './components/PresentationBar';
 import { SettingsView } from './components/SettingsView';
 import { SpreadGrid } from './components/SpreadGrid';
 import { TarotHeader } from './components/TarotHeader';
-import { TAROT_DECK } from './data/deck';
+import { DEFAULT_DECK_ID, getAlbumCardsForFilter, getDeckById } from './data/decks';
 import { getUiCopy } from './data/i18n';
 import { filterAlbumCards, stepAlbumCardId } from './domain/album';
 import type { RandomGenerator } from './domain/shuffle';
-import type { AppMode, CardId } from './domain/types';
+import type { AlbumDeckFilter, AppMode, CardId, DeckId } from './domain/types';
 import { useReadingSession } from './hooks/useReadingSession';
 
 export interface BookclubTarotAppProps {
@@ -85,6 +85,7 @@ export function BookclubTarotApp({
     togglePresentationMode,
     exitPresentationMode,
     reset,
+    selectDeck,
     changeLocale,
     announceMessage,
     copyGuide,
@@ -95,6 +96,8 @@ export function BookclubTarotApp({
   } = useReadingSession({ storage, rng, copyFn, shareHash, baseHref });
 
   const [activeMode, setActiveMode] = useState<AppMode>('reading');
+  const [albumDeckFilter, setAlbumDeckFilter] =
+    useState<AlbumDeckFilter>(DEFAULT_DECK_ID);
   const [albumQuery, setAlbumQuery] = useState('');
   const [activeAlbumCardId, setActiveAlbumCardId] = useState<CardId | null>(null);
   const [isAlbumLightboxOpen, setIsAlbumLightboxOpen] = useState(false);
@@ -135,9 +138,14 @@ export function BookclubTarotApp({
     [],
   );
 
+  const albumBaseCards = useMemo(
+    () => getAlbumCardsForFilter(albumDeckFilter),
+    [albumDeckFilter],
+  );
+
   const filteredAlbumCards = useMemo(
-    () => filterAlbumCards(TAROT_DECK, albumQuery, state.locale),
-    [albumQuery, state.locale],
+    () => filterAlbumCards(albumBaseCards, albumQuery, state.locale),
+    [albumBaseCards, albumQuery, state.locale],
   );
 
   const activeAlbumIndex = useMemo(
@@ -377,6 +385,19 @@ export function BookclubTarotApp({
     reset();
   }, [reset]);
 
+  const handleSelectDeck = useCallback(
+    (deckId: DeckId) => {
+      if (deckId === state.deckId) {
+        return;
+      }
+      lastTriggerCardIndexRef.current = null;
+      selectDeck(deckId);
+    },
+    [selectDeck, state.deckId],
+  );
+
+  const activeDeck = getDeckById(state.deckId);
+
   const copy = getUiCopy(state.locale);
   const revealedCount = state.drawn.filter((slot) => slot.revealed).length;
   const tableIcebreakerSlot = tableIcebreaker
@@ -424,6 +445,7 @@ export function BookclubTarotApp({
               {!isReadingPresentation ? (
                 <DeckAltar
                   locale={state.locale}
+                  activeDeckId={state.deckId}
                   drawnCount={state.drawn.length}
                   revealedCount={revealedCount}
                   dealFaceDown={state.dealFaceDown}
@@ -431,6 +453,7 @@ export function BookclubTarotApp({
                   copyStatus={state.copyStatus}
                   shareStatus={shareStatus}
                   shareNotice={shareNotice}
+                  onSelectDeck={handleSelectDeck}
                   onDrawAll={drawAll}
                   onToggleDealFaceDown={toggleDealFaceDown}
                   onRevealAll={revealAll}
@@ -466,6 +489,7 @@ export function BookclubTarotApp({
               >
                 {!isReadingPresentation ? (
                   <DeckStack
+                    deck={activeDeck}
                     locale={state.locale}
                     drawnCount={state.drawn.length}
                     shuffleVersion={shuffleVersion}
@@ -496,9 +520,11 @@ export function BookclubTarotApp({
           {activeMode === 'album' ? (
             <AlbumView
               locale={state.locale}
+              deckFilter={albumDeckFilter}
               query={albumQuery}
               cards={filteredAlbumCards}
-              totalCount={TAROT_DECK.length}
+              totalCount={albumBaseCards.length}
+              onDeckFilterChange={setAlbumDeckFilter}
               onQueryChange={setAlbumQuery}
               onOpenCard={handleOpenAlbumCard}
               registerAlbumCardRef={registerAlbumCardRef}

@@ -1,7 +1,12 @@
+import {
+  DEFAULT_DECK_ID,
+  getCardById,
+  getDeckById,
+  getDeckByPrefix,
+} from '../data/decks';
 import { MAX_SPREAD_CARDS } from './reading';
 import type { RestoredReadingInput } from './reading';
-import { CARD_IDS } from './types';
-import type { CardId, Locale, ModifierId, ReadingState } from './types';
+import type { CardId, DeckId, Locale, ModifierId, ReadingState } from './types';
 
 export const SHARE_HASH_PREFIX = '#r=';
 export const SHARE_FORMAT_VERSION = '1';
@@ -15,10 +20,6 @@ export type ShareDecodeResult =
       readonly reason: string;
     }
   | { readonly kind: 'invalid'; readonly reason: string };
-
-const CARD_BY_NUM: ReadonlyMap<string, CardId> = new Map(
-  CARD_IDS.map((id) => [id.slice(0, 2), id]),
-);
 
 const MODIFIER_TO_CODE: Readonly<Record<ModifierId, string>> = {
   setting: 's',
@@ -41,11 +42,15 @@ const CODE_TO_MODIFIER: Readonly<Record<string, ModifierId>> = {
   resonance: 'resonance',
 };
 
-const SLOT_TOKEN_RE = /^(\d{2})(h)?(?::([a-z-]+))?$/;
+/**
+ * Matches either a deck-prefixed token (`c00`, `w14h:t`) or a legacy bare-numeric
+ * Classic token (`00`, `09h`, `19:r`) for 100% backward compatibility.
+ */
+const SLOT_TOKEN_RE = /^([a-z]+)?(\d{2})(h)?(?::([a-z-]+))?$/;
 
 /**
- * Encode the active reading (locale, ordered drawn cards, modifiers, and
- * concealed/revealed state) into a compact, deterministic URL hash fragment.
+ * Encode the active reading (locale, deck-prefixed ordered drawn cards, modifiers,
+ * and concealed/revealed state) into a compact, deterministic URL hash fragment.
  */
 export function encodeShareHash(state: Pick<ReadingState, 'locale' | 'drawn'>): string {
   if (state.drawn.length === 0) {
@@ -53,10 +58,12 @@ export function encodeShareHash(state: Pick<ReadingState, 'locale' | 'drawn'>): 
   }
 
   const tokens = state.drawn.slice(0, MAX_SPREAD_CARDS).map((slot) => {
-    const num = slot.cardId.slice(0, 2);
+    const card = getCardById(slot.cardId);
+    const deck = getDeckById(card.deckId);
+    const num = String(card.arcanaNumber).padStart(2, '0');
     const hiddenFlag = slot.revealed ? '' : 'h';
     const modSuffix = slot.modifierId ? `:${MODIFIER_TO_CODE[slot.modifierId]}` : '';
-    return `${num}${hiddenFlag}${modSuffix}`;
+    return `${deck.sharePrefix}${num}${hiddenFlag}${modSuffix}`;
   });
 
   return `${SHARE_HASH_PREFIX}${SHARE_FORMAT_VERSION}.${state.locale}.${tokens.join(',')}`;
@@ -76,7 +83,8 @@ export function buildShareUrl(
 
 /**
  * Strictly decode and validate an incoming shareable URL hash fragment.
- * Never throws on arbitrary input; returns `none`, `ok`, `partial`, or `invalid`.
+ * Supports both deck-prefixed tokens (`c00`, `w09h:c`) and legacy unprefixed
+ * Classic tokens (`00`, `09h:c`). Never throws on arbitrary input.
  */
 export function decodeShareHash(rawHash: string): ShareDecodeResult {
   const trimmed = rawHash.trim();
@@ -111,6 +119,7 @@ export function decodeShareHash(rawHash: string): ShareDecodeResult {
 
   const tokens = rawSlots.split(',');
   const seen = new Set<CardId>();
+  let resolvedDeckId: DeckId | null = null;
   const drawnCardIds: CardId[] = [];
   const modifiers: (ModifierId | null)[] = [];
   const revealed: boolean[] = [];
@@ -127,17 +136,32 @@ export function decodeShareHash(rawHash: string): ShareDecodeResult {
       continue;
     }
 
-    const cardNum = match[1];
-    const hiddenFlag = match[2];
-    const rawMod = match[3];
+    const rawPrefix = match[1];
+    const cardNumStr = match[2];
+    const hiddenFlag = match[3];
+    const rawMod = match[4];
 
-    const cardId = cardNum ? CARD_BY_NUM.get(cardNum) : undefined;
-    if (!cardId) {
+    const deck = rawPrefix ? getDeckByPrefix(rawPrefix) : getDeckById(DEFAULT_DECK_ID);
+    if (!deck) {
+      reasons.push('unknown-deck');
+      continue;
+    }
+
+    const arcanaIndex = cardNumStr ? Number.parseInt(cardNumStr, 10) : -1;
+    const card = deck.cards[arcanaIndex];
+    if (!card || card.arcanaNumber !== arcanaIndex) {
       reasons.push('unknown-card');
       continue;
     }
 
-    if (seen.has(cardId)) {
+    if (resolvedDeckId === null) {
+      resolvedDeckId = deck.id;
+    } else if (deck.id !== resolvedDeckId) {
+      reasons.push('mixed-deck');
+      continue;
+    }
+
+    if (seen.has(card.id)) {
       reasons.push('duplicate-card');
       continue;
     }
@@ -152,17 +176,18 @@ export function decodeShareHash(rawHash: string): ShareDecodeResult {
       }
     }
 
-    seen.add(cardId);
-    drawnCardIds.push(cardId);
+    seen.add(card.id);
+    drawnCardIds.push(card.id);
     modifiers.push(modifierId);
     revealed.push(hiddenFlag !== 'h');
   }
 
-  if (drawnCardIds.length === 0) {
+  if (drawnCardIds.length === 0 || resolvedDeckId === null) {
     return { kind: 'invalid', reason: reasons[0] ?? 'no-valid-cards' };
   }
 
   const payload: RestoredReadingInput = {
+    deckId: resolvedDeckId,
     locale,
     drawnCardIds,
     modifiers,
