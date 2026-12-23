@@ -1,24 +1,24 @@
 import {
   DEFAULT_DECK_ID,
-  getDeckCardIds,
-  isDeckId,
+  getReadingDeckCardIds,
+  isReadingDeckId,
   normalizeCardId,
 } from '../data/decks';
 import { MAX_SPREAD_CARDS } from '../domain/reading';
 import { MODIFIER_IDS } from '../domain/types';
 import type {
   CardId,
-  DeckId,
   Locale,
   ModifierId,
   PersistedReadingV1,
+  ReadingDeckId,
   ReadingState,
 } from '../domain/types';
 
 export const STORAGE_KEY = 'bookclub-tarot:reading:v1';
 
 export interface RestoredSession {
-  readonly deckId: DeckId;
+  readonly deckId: ReadingDeckId;
   readonly locale: Locale;
   readonly drawnCardIds: CardId[];
   readonly modifiers: (ModifierId | null)[];
@@ -33,12 +33,12 @@ function isLocale(value: unknown): value is Locale {
   return value === 'it' || value === 'en';
 }
 
-function parseDrawnCardIds(value: unknown, deckId: DeckId): CardId[] {
+function parseDrawnCardIds(value: unknown, deckId: ReadingDeckId): CardId[] {
   if (!Array.isArray(value) || value.length > MAX_SPREAD_CARDS) {
     return [];
   }
 
-  const allowedDeckIds = new Set<CardId>(getDeckCardIds(deckId));
+  const allowedDeckIds = new Set<CardId>(getReadingDeckCardIds(deckId));
   const seen = new Set<CardId>();
   const valid: CardId[] = [];
   for (const entry of value) {
@@ -118,10 +118,12 @@ export function loadReadingSession(
     }
 
     const hasExplicitDeck = record.deckId !== undefined;
-    const deckId: DeckId = isDeckId(record.deckId) ? record.deckId : DEFAULT_DECK_ID;
+    const deckId: ReadingDeckId = isReadingDeckId(record.deckId)
+      ? record.deckId
+      : DEFAULT_DECK_ID;
     const locale: Locale = isLocale(record.locale) ? record.locale : 'it';
     const drawnCardIds =
-      hasExplicitDeck && !isDeckId(record.deckId)
+      hasExplicitDeck && !isReadingDeckId(record.deckId)
         ? []
         : parseDrawnCardIds(record.drawnCardIds, deckId);
     const modifiers = parseModifiers(record.modifiers, drawnCardIds.length);
@@ -144,7 +146,7 @@ export function loadReadingSession(
 }
 
 export interface SaveReadingSessionInput {
-  readonly deckId?: DeckId;
+  readonly deckId?: ReadingDeckId;
   readonly locale: ReadingState['locale'];
   readonly drawn: readonly {
     readonly position?: number;
@@ -166,7 +168,7 @@ export function saveReadingSession(
 
   const payload: PersistedReadingV1 = {
     version: 1,
-    deckId: isDeckId(state.deckId) ? state.deckId : DEFAULT_DECK_ID,
+    deckId: isReadingDeckId(state.deckId) ? state.deckId : DEFAULT_DECK_ID,
     locale: state.locale,
     drawnCardIds: state.drawn.map((slot) => slot.cardId),
     modifiers: state.drawn.map((slot) => slot.modifierId),

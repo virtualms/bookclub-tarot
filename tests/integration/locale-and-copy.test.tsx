@@ -241,4 +241,37 @@ describe('Integration — Bilingual IT/EN Switching, Reload Persistence & Copy G
     ).toContain('Pesca la prossima');
     expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(0);
   });
+
+  it('copies a complete bilingual Discussion Guide for mixed-deck "Tutti" / "All" readings (013 US2)', async () => {
+    const copyFn = vi.fn().mockResolvedValue(true);
+    const { container } = render(
+      <BookclubTarotApp
+        storage={createMemoryStorage()}
+        copyFn={copyFn}
+        shareHash="#r=1.it.c00:s,w14,w09h.a"
+      />,
+    );
+
+    fireEvent.click(container.querySelector('[data-action="copy-guide"]')!);
+    await waitFor(() => {
+      expect(copyFn).toHaveBeenCalledTimes(1);
+    });
+    const itGuide = copyFn.mock.calls[0]?.[0] as string;
+    expect(itGuide).toContain(
+      '✦ Tarocchi del Book Club (Tutti) — Guida alla Discussione (2/5 carte) ✦',
+    );
+    expect(itGuide).toContain(getCardById('classic-00-fool').title.it);
+    expect(itGuide).toContain(getCardById('writers-14-calvino').title.it);
+    expect(itGuide).not.toContain(getCardById('writers-09-woolf').title.it);
+
+    switchLocaleViaSettings(container, 'en');
+    fireEvent.click(container.querySelector('[data-action="copy-guide"]')!);
+    await waitFor(() => {
+      expect(copyFn).toHaveBeenCalledTimes(2);
+    });
+    const enGuide = copyFn.mock.calls[1]?.[0] as string;
+    expect(enGuide).toContain('✦ Bookclub Tarot (All) — Discussion Guide (2/5 cards) ✦');
+    expect(enGuide).toContain(getCardById('classic-00-fool').title.en);
+    expect(enGuide).toContain(getCardById('writers-14-calvino').title.en);
+  });
 });

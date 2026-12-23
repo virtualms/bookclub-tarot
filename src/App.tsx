@@ -13,11 +13,15 @@ import { PresentationBar } from './components/PresentationBar';
 import { SettingsView } from './components/SettingsView';
 import { SpreadGrid } from './components/SpreadGrid';
 import { TarotHeader } from './components/TarotHeader';
-import { DEFAULT_DECK_ID, getAlbumCardsForFilter, getDeckById } from './data/decks';
+import {
+  DEFAULT_DECK_ID,
+  getAlbumCardsForFilter,
+  getReadingDeckStackVisual,
+} from './data/decks';
 import { getUiCopy } from './data/i18n';
 import { filterAlbumCards, stepAlbumCardId } from './domain/album';
 import type { RandomGenerator } from './domain/shuffle';
-import type { AlbumDeckFilter, AppMode, CardId, DeckId } from './domain/types';
+import type { AlbumDeckFilter, AppMode, CardId, ReadingDeckId } from './domain/types';
 import { useReadingSession } from './hooks/useReadingSession';
 
 export interface BookclubTarotAppProps {
@@ -386,7 +390,7 @@ export function BookclubTarotApp({
   }, [reset]);
 
   const handleSelectDeck = useCallback(
-    (deckId: DeckId) => {
+    (deckId: ReadingDeckId) => {
       if (deckId === state.deckId) {
         return;
       }
@@ -396,7 +400,7 @@ export function BookclubTarotApp({
     [selectDeck, state.deckId],
   );
 
-  const activeDeck = getDeckById(state.deckId);
+  const activeDeckVisual = getReadingDeckStackVisual(state.deckId);
 
   const copy = getUiCopy(state.locale);
   const revealedCount = state.drawn.filter((slot) => slot.revealed).length;
@@ -489,7 +493,7 @@ export function BookclubTarotApp({
               >
                 {!isReadingPresentation ? (
                   <DeckStack
-                    deck={activeDeck}
+                    deck={activeDeckVisual}
                     locale={state.locale}
                     drawnCount={state.drawn.length}
                     shuffleVersion={shuffleVersion}

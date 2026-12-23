@@ -68,6 +68,106 @@ describe('Defensive Session Storage — Multi-Deck & Legacy Classic Migration', 
     });
   });
 
+  it('saves and restores "all" deck readings across empty, single-deck-by-chance, and mixed-deck spreads while guarding duplicates/unknown IDs (013)', () => {
+    const emptyStorage = createMemoryStorage();
+    expect(
+      saveReadingSession(
+        {
+          deckId: 'all',
+          locale: 'it',
+          drawn: [],
+        },
+        emptyStorage,
+      ),
+    ).toBe(true);
+    expect(loadReadingSession(emptyStorage)).toEqual({
+      deckId: 'all',
+      locale: 'it',
+      drawnCardIds: [],
+      modifiers: [],
+      revealed: [],
+      dealFaceDown: false,
+      reduceMotion: false,
+    });
+
+    const singleByChanceStorage = createMemoryStorage();
+    saveReadingSession(
+      {
+        deckId: 'all',
+        locale: 'en',
+        drawn: [
+          {
+            position: 1,
+            cardId: 'classic-00-fool',
+            modifierId: 'setting',
+            revealed: true,
+          },
+        ],
+      },
+      singleByChanceStorage,
+    );
+    expect(loadReadingSession(singleByChanceStorage)).toEqual({
+      deckId: 'all',
+      locale: 'en',
+      drawnCardIds: ['classic-00-fool'],
+      modifiers: ['setting'],
+      revealed: [true],
+      dealFaceDown: false,
+      reduceMotion: false,
+    });
+
+    const mixedStorage = createMemoryStorage();
+    saveReadingSession(
+      {
+        deckId: 'all',
+        locale: 'it',
+        dealFaceDown: true,
+        drawn: [
+          {
+            position: 1,
+            cardId: 'classic-09-hermit',
+            modifierId: 'character',
+            revealed: true,
+          },
+          {
+            position: 2,
+            cardId: 'writers-14-calvino',
+            modifierId: null,
+            revealed: false,
+          },
+          {
+            position: 3,
+            cardId: 'writers-22-tolkien',
+            modifierId: 'resonance',
+            revealed: true,
+          },
+        ],
+      },
+      mixedStorage,
+    );
+    expect(loadReadingSession(mixedStorage)).toEqual({
+      deckId: 'all',
+      locale: 'it',
+      drawnCardIds: ['classic-09-hermit', 'writers-14-calvino', 'writers-22-tolkien'],
+      modifiers: ['character', null, 'resonance'],
+      revealed: [true, false, true],
+      dealFaceDown: true,
+      reduceMotion: false,
+    });
+
+    // Duplicate or unknown IDs under 'all' still clear drawnCardIds safely
+    const dupAllStorage = createMemoryStorage({
+      [STORAGE_KEY]: JSON.stringify({
+        version: 1,
+        deckId: 'all',
+        locale: 'it',
+        drawnCardIds: ['classic-00-fool', 'writers-00-cervantes', 'classic-00-fool'],
+      }),
+    });
+    expect(loadReadingSession(dupAllStorage).deckId).toBe('all');
+    expect(loadReadingSession(dupAllStorage).drawnCardIds).toEqual([]);
+  });
+
   it('migrates legacy PersistedReadingV1 payloads with unprefixed Classic IDs and no deckId safely', () => {
     const legacyRaw = JSON.stringify({
       version: 1,

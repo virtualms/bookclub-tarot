@@ -183,4 +183,32 @@ describe('Integration — Automated Accessibility (axe-core, FR-007, SC-002)', (
     expectDecorativeDividerOnly();
     await expectNoA11yViolations(container);
   });
+
+  it('passes axe-core checks when "Tutti" / "All" decks mode is active with a mixed-deck spread and open detail/lightbox overlays (013)', async () => {
+    const { container } = render(
+      <BookclubTarotApp
+        storage={createMemoryStorage()}
+        shareHash="#r=1.it.c00:s,w14h,w22:r.a"
+      />,
+    );
+
+    expect(
+      container.querySelector<HTMLSelectElement>('[data-testid="reading-deck-select"]')
+        ?.value,
+    ).toBe('all');
+    expect(
+      container
+        .querySelector('[data-testid="deck-station"]')
+        ?.getAttribute('data-deck-id'),
+    ).toBe('all');
+    await expectNoA11yViolations(container);
+
+    // Open mixed-deck detail dialog and full-artwork lightbox
+    fireEvent.click(
+      container.querySelector('[data-action="open-card"][data-card-index="0"]')!,
+    );
+    await expectNoA11yViolations(container);
+    fireEvent.click(container.querySelector('[data-action="zoom-artwork"]')!);
+    await expectNoA11yViolations(container);
+  });
 });

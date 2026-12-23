@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   ALL_CARDS,
+  ALL_DECKS_ID,
   CARD_BACK_IMAGE_PATH,
   DECK_CATALOG,
   DEFAULT_DECK_ID,
@@ -12,6 +13,12 @@ import {
   getCardById,
   getDeckById,
   getDeckByPrefix,
+  getReadingDeckCardIds,
+  getReadingDeckCards,
+  getReadingDeckDisplayName,
+  getReadingDeckStackVisual,
+  isDeckId,
+  isReadingDeckId,
   normalizeCardId,
 } from '../../src/data/deck';
 import { NARRATIVE_MODIFIERS, getModifierById } from '../../src/data/positions';
@@ -76,6 +83,42 @@ describe('Multi-Deck Catalog, Curated 22-Card Decks & Per-Deck WebP Assets', () 
     expect(getAlbumCardsForFilter('classic')).toHaveLength(22);
     expect(getAlbumCardsForFilter('writers')).toHaveLength(23);
     expect(getAlbumCardsForFilter('all')).toHaveLength(45);
+  });
+
+  it('supports combined reading deck helpers for ALL_DECKS_ID ("Tutti" / "All") while keeping isDeckId concrete', () => {
+    expect(ALL_DECKS_ID).toBe('all');
+    expect(isDeckId('classic')).toBe(true);
+    expect(isDeckId('writers')).toBe(true);
+    expect(isDeckId('all')).toBe(false);
+    expect(isDeckId('unknown')).toBe(false);
+
+    expect(isReadingDeckId('classic')).toBe(true);
+    expect(isReadingDeckId('writers')).toBe(true);
+    expect(isReadingDeckId('all')).toBe(true);
+    expect(isReadingDeckId('unknown')).toBe(false);
+    expect(isReadingDeckId(null)).toBe(false);
+
+    expect(getReadingDeckCardIds('classic')).toEqual([...CLASSIC_CARD_IDS]);
+    expect(getReadingDeckCardIds('writers')).toEqual([...WRITER_CARD_IDS]);
+    expect(getReadingDeckCardIds('all')).toEqual([...ALL_CARD_IDS]);
+
+    expect(getReadingDeckCards('classic')).toBe(TAROT_DECK);
+    expect(getReadingDeckCards('writers')).toBe(WRITERS_DECK);
+    expect(getReadingDeckCards('all')).toBe(ALL_CARDS);
+
+    expect(getReadingDeckDisplayName('classic', 'it')).toBe('Classico');
+    expect(getReadingDeckDisplayName('classic', 'en')).toBe('Classic');
+    expect(getReadingDeckDisplayName('writers', 'it')).toBe('Scrittori famosi');
+    expect(getReadingDeckDisplayName('writers', 'en')).toBe('Famous Writers');
+    expect(getReadingDeckDisplayName('all', 'it')).toBe('Tutti');
+    expect(getReadingDeckDisplayName('all', 'en')).toBe('All');
+
+    const allVisual = getReadingDeckStackVisual('all');
+    expect(allVisual.id).toBe('all');
+    expect(allVisual.cardBackImagePath).toBe(CARD_BACK_IMAGE_PATH);
+    expect(allVisual.deckBackAlt.it.trim().length).toBeGreaterThan(10);
+    expect(allVisual.deckBackAlt.en.trim().length).toBeGreaterThan(10);
+    expect(getReadingDeckStackVisual('writers').id).toBe('writers');
   });
 
   it('provides rich bilingual Italian & English copy with >=3 unique book discussion hints for every card in every deck', () => {

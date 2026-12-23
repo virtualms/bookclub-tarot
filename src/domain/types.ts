@@ -8,9 +8,13 @@ export type DeckId = (typeof DECK_IDS)[number];
 
 export const DEFAULT_DECK_ID: DeckId = 'classic';
 
+export const ALL_DECKS_ID = 'all' as const;
+
+export type ReadingDeckId = DeckId | typeof ALL_DECKS_ID;
+
 export type DeckPrefix = 'c' | 'w';
 
-export type AlbumDeckFilter = DeckId | 'all';
+export type AlbumDeckFilter = ReadingDeckId;
 
 export interface LocalizedCopy<T> {
   readonly it: T;
@@ -126,6 +130,12 @@ export interface DeckDefinition {
   readonly cards: readonly TarotCard[];
 }
 
+export interface DeckStackVisual {
+  readonly id: ReadingDeckId;
+  readonly cardBackImagePath: string;
+  readonly deckBackAlt: LocalizedCopy<string>;
+}
+
 export type SlotNumber = 1 | 2 | 3 | 4 | 5;
 
 export interface DrawnSlot {
@@ -138,7 +148,7 @@ export interface DrawnSlot {
 export type CopyStatus = 'idle' | 'copied' | 'fallback';
 
 export interface ReadingState {
-  readonly deckId: DeckId;
+  readonly deckId: ReadingDeckId;
   readonly locale: Locale;
   readonly drawn: readonly DrawnSlot[];
   readonly remainingPool: readonly CardId[];
@@ -150,7 +160,7 @@ export interface ReadingState {
 
 export interface PersistedReadingV1 {
   readonly version: 1;
-  readonly deckId?: DeckId;
+  readonly deckId?: ReadingDeckId;
   readonly locale: Locale;
   readonly drawnCardIds: readonly CardId[];
   readonly modifiers?: readonly (ModifierId | null)[];

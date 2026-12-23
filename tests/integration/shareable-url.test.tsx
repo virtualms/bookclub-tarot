@@ -237,4 +237,107 @@ describe('Integration — Shareable Reading Link (US1)', () => {
       container.querySelector('[data-action="open-card"]')?.getAttribute('data-card-id'),
     ).toBe('classic-09-hermit');
   });
+
+  it('creates and hydrates mixed-deck and single-deck-by-chance "all" shareable URLs cleanly with zero false warnings (013 US2)', async () => {
+    const storage = createMemoryStorage();
+    const copyFn = vi.fn().mockResolvedValue(true);
+
+    const { container, unmount } = render(
+      <BookclubTarotApp
+        storage={storage}
+        rng={deterministicRng()}
+        copyFn={copyFn}
+        baseHref="https://bookclub.example/tarot/"
+        shareHash="#r=1.it.c00:s,w14h,w22:r.a"
+      />,
+    );
+
+    // Mixed-deck .a link hydrates cleanly under 'all' with zero invalid-link warning
+    expect(container.querySelector('[data-testid="share-invalid-notice"]')).toBeNull();
+    expect(
+      container.querySelector<HTMLSelectElement>('[data-testid="reading-deck-select"]')
+        ?.value,
+    ).toBe('all');
+    const openCards = container.querySelectorAll('[data-action="open-card"]');
+    const concealedCards = container.querySelectorAll('[data-action="reveal-card"]');
+    expect(openCards).toHaveLength(2);
+    expect(concealedCards).toHaveLength(1);
+    expect(openCards[0]?.getAttribute('data-card-id')).toBe('classic-00-fool');
+    expect(openCards[1]?.getAttribute('data-card-id')).toBe('writers-22-tolkien');
+    expect(loadReadingSession(storage).deckId).toBe('all');
+
+    // Re-sharing from 'all' mode emits the .a suffix
+    fireEvent.click(container.querySelector('[data-action="share-spread"]')!);
+    await waitFor(() => {
+      expect(copyFn).toHaveBeenCalledTimes(1);
+    });
+    expect(copyFn.mock.calls[0]?.[0]).toBe(
+      'https://bookclub.example/tarot/#r=1.it.c00:s,w14h,w22:r.a',
+    );
+
+    unmount();
+
+    // 3-part mixed-deck share URL (without .a) also restores 'all' cleanly
+    const second = render(
+      <BookclubTarotApp
+        storage={createMemoryStorage()}
+        rng={deterministicRng()}
+        shareHash="#r=1.en.c09:c,w14:r"
+      />,
+    );
+    expect(
+      second.container.querySelector('[data-testid="share-invalid-notice"]'),
+    ).toBeNull();
+    expect(
+      second.container.querySelector<HTMLSelectElement>(
+        '[data-testid="reading-deck-select"]',
+      )?.value,
+    ).toBe('all');
+    expect(
+      Array.from(second.container.querySelectorAll('[data-action="open-card"]')).map(
+        (el) => el.getAttribute('data-card-id'),
+      ),
+    ).toEqual(['classic-09-hermit', 'writers-14-calvino']);
+    second.unmount();
+
+    // Single-deck-by-chance .a share URL preserves 'all' mode
+    const third = render(
+      <BookclubTarotApp
+        storage={createMemoryStorage()}
+        rng={deterministicRng()}
+        shareHash="#r=1.it.c09.a"
+      />,
+    );
+    expect(
+      third.container.querySelector('[data-testid="share-invalid-notice"]'),
+    ).toBeNull();
+    expect(
+      third.container.querySelector<HTMLSelectElement>(
+        '[data-testid="reading-deck-select"]',
+      )?.value,
+    ).toBe('all');
+    third.unmount();
+
+    // Partial mixed-deck share URL recovers valid mixed-deck cards under 'all' with notice
+    const fourth = render(
+      <BookclubTarotApp
+        storage={createMemoryStorage()}
+        rng={deterministicRng()}
+        shareHash="#r=1.it.c00:s,w14,c99"
+      />,
+    );
+    expect(
+      fourth.container.querySelector('[data-testid="share-invalid-notice"]'),
+    ).not.toBeNull();
+    expect(
+      fourth.container.querySelector<HTMLSelectElement>(
+        '[data-testid="reading-deck-select"]',
+      )?.value,
+    ).toBe('all');
+    expect(
+      Array.from(fourth.container.querySelectorAll('[data-action="open-card"]')).map(
+        (el) => el.getAttribute('data-card-id'),
+      ),
+    ).toEqual(['classic-00-fool', 'writers-14-calvino']);
+  });
 });

@@ -1,4 +1,4 @@
-import { getDeckById } from '../data/decks';
+import { getReadingDeckDisplayName } from '../data/decks';
 import { getUiCopy } from '../data/i18n';
 import { MAX_SPREAD_CARDS } from './reading';
 import type { NarrativeModifier, ReadingState, TarotCard } from './types';
@@ -15,12 +15,12 @@ export function formatDiscussionGuide(
 
   const { locale } = state;
   const copy = getUiCopy(locale);
-  const deckDef = getDeckById(state.deckId);
+  const deckDisplayName = getReadingDeckDisplayName(state.deckId, locale);
   const deckMap = new Map(deck.map((card) => [card.id, card]));
   const modifierMap = new Map(modifiers.map((mod) => [mod.id, mod]));
 
   const sections: string[] = [
-    copy.guideHeader(revealedSlots.length, MAX_SPREAD_CARDS, deckDef.name[locale]),
+    copy.guideHeader(revealedSlots.length, MAX_SPREAD_CARDS, deckDisplayName),
   ];
 
   for (const slot of revealedSlots) {

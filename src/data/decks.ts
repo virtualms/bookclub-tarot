@@ -1,5 +1,6 @@
 import {
   ALL_CARD_IDS,
+  ALL_DECKS_ID,
   CLASSIC_CARD_IDS,
   DECK_IDS,
   DEFAULT_DECK_ID,
@@ -11,12 +12,16 @@ import type {
   DeckDefinition,
   DeckId,
   DeckPrefix,
+  DeckStackVisual,
+  Locale,
+  ReadingDeckId,
   TarotCard,
 } from '../domain/types';
 import { CARD_BACK_IMAGE_PATH, TAROT_DECK } from './classic-deck';
+import { UI_COPY } from './i18n';
 import { WRITERS_CARD_BACK_IMAGE_PATH, WRITERS_DECK } from './writers-deck';
 
-export { DEFAULT_DECK_ID };
+export { ALL_DECKS_ID, DEFAULT_DECK_ID };
 
 export const CLASSIC_DECK_DEFINITION: DeckDefinition = {
   id: 'classic',
@@ -65,6 +70,17 @@ export const DECK_CATALOG: readonly DeckDefinition[] = [
 
 export const ALL_CARDS: readonly TarotCard[] = DECK_CATALOG.flatMap((deck) => deck.cards);
 
+const ALL_CATALOG_CARD_IDS: readonly CardId[] = ALL_CARDS.map((card) => card.id);
+
+const ALL_DECKS_STACK_VISUAL: DeckStackVisual = {
+  id: ALL_DECKS_ID,
+  cardBackImagePath: CARD_BACK_IMAGE_PATH,
+  deckBackAlt: {
+    it: UI_COPY.it.allDecksBackAlt,
+    en: UI_COPY.en.allDecksBackAlt,
+  },
+};
+
 const DECK_ID_SET = new Set<string>(DECK_IDS);
 
 const DECK_BY_ID: Readonly<Record<DeckId, DeckDefinition>> = {
@@ -96,6 +112,10 @@ export function isDeckId(value: unknown): value is DeckId {
   return typeof value === 'string' && DECK_ID_SET.has(value);
 }
 
+export function isReadingDeckId(value: unknown): value is ReadingDeckId {
+  return value === ALL_DECKS_ID || isDeckId(value);
+}
+
 export function getDeckById(deckId: DeckId): DeckDefinition {
   return DECK_BY_ID[deckId];
 }
@@ -106,6 +126,34 @@ export function getDeckByPrefix(prefix: string): DeckDefinition | undefined {
 
 export function getDeckCardIds(deckId: DeckId): readonly CardId[] {
   return DECK_CARD_IDS[deckId];
+}
+
+export function getReadingDeckCardIds(deckId: ReadingDeckId): readonly CardId[] {
+  if (deckId === ALL_DECKS_ID) {
+    return ALL_CATALOG_CARD_IDS;
+  }
+  return getDeckCardIds(deckId);
+}
+
+export function getReadingDeckCards(deckId: ReadingDeckId): readonly TarotCard[] {
+  if (deckId === ALL_DECKS_ID) {
+    return ALL_CARDS;
+  }
+  return getDeckById(deckId).cards;
+}
+
+export function getReadingDeckDisplayName(deckId: ReadingDeckId, locale: Locale): string {
+  if (deckId === ALL_DECKS_ID) {
+    return UI_COPY[locale].readingAllDecksOption;
+  }
+  return getDeckById(deckId).name[locale];
+}
+
+export function getReadingDeckStackVisual(deckId: ReadingDeckId): DeckStackVisual {
+  if (deckId === ALL_DECKS_ID) {
+    return ALL_DECKS_STACK_VISUAL;
+  }
+  return getDeckById(deckId);
 }
 
 export function getCardById(id: CardId): TarotCard {

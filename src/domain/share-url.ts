@@ -1,4 +1,5 @@
 import {
+  ALL_DECKS_ID,
   DEFAULT_DECK_ID,
   getCardById,
   getDeckById,
@@ -6,10 +7,18 @@ import {
 } from '../data/decks';
 import { MAX_SPREAD_CARDS } from './reading';
 import type { RestoredReadingInput } from './reading';
-import type { CardId, DeckId, Locale, ModifierId, ReadingState } from './types';
+import type {
+  CardId,
+  DeckId,
+  Locale,
+  ModifierId,
+  ReadingDeckId,
+  ReadingState,
+} from './types';
 
 export const SHARE_HASH_PREFIX = '#r=';
 export const SHARE_FORMAT_VERSION = '1';
+export const SHARE_ALL_DECKS_FLAG = 'a';
 
 export type ShareDecodeResult =
   | { readonly kind: 'none' }
@@ -50,9 +59,12 @@ const SLOT_TOKEN_RE = /^([a-z]+)?(\d{2})(h)?(?::([a-z-]+))?$/;
 
 /**
  * Encode the active reading (locale, deck-prefixed ordered drawn cards, modifiers,
- * and concealed/revealed state) into a compact, deterministic URL hash fragment.
+ * concealed/revealed state, and optional `.a` flag when drawn under the combined
+ * `'all'` deck mode) into a compact, deterministic URL hash fragment.
  */
-export function encodeShareHash(state: Pick<ReadingState, 'locale' | 'drawn'>): string {
+export function encodeShareHash(
+  state: Pick<ReadingState, 'locale' | 'drawn'> & { readonly deckId?: ReadingDeckId },
+): string {
   if (state.drawn.length === 0) {
     return '';
   }
@@ -66,7 +78,8 @@ export function encodeShareHash(state: Pick<ReadingState, 'locale' | 'drawn'>): 
     return `${deck.sharePrefix}${num}${hiddenFlag}${modSuffix}`;
   });
 
-  return `${SHARE_HASH_PREFIX}${SHARE_FORMAT_VERSION}.${state.locale}.${tokens.join(',')}`;
+  const modeSuffix = state.deckId === ALL_DECKS_ID ? `.${SHARE_ALL_DECKS_FLAG}` : '';
+  return `${SHARE_HASH_PREFIX}${SHARE_FORMAT_VERSION}.${state.locale}.${tokens.join(',')}${modeSuffix}`;
 }
 
 /**
@@ -74,7 +87,7 @@ export function encodeShareHash(state: Pick<ReadingState, 'locale' | 'drawn'>): 
  */
 export function buildShareUrl(
   baseHref: string,
-  state: Pick<ReadingState, 'locale' | 'drawn'>,
+  state: Pick<ReadingState, 'locale' | 'drawn'> & { readonly deckId?: ReadingDeckId },
 ): string {
   const cleanBase = baseHref.split('#')[0] ?? baseHref;
   const hash = encodeShareHash(state);
@@ -83,8 +96,9 @@ export function buildShareUrl(
 
 /**
  * Strictly decode and validate an incoming shareable URL hash fragment.
- * Supports both deck-prefixed tokens (`c00`, `w09h:c`) and legacy unprefixed
- * Classic tokens (`00`, `09h:c`). Never throws on arbitrary input.
+ * Supports deck-prefixed tokens (`c00`, `w09h:c`), legacy unprefixed Classic
+ * tokens (`00`, `09h:c`), mixed-deck spreads, and the optional `.a` all-decks
+ * mode segment. Never throws on arbitrary input.
  */
 export function decodeShareHash(rawHash: string): ShareDecodeResult {
   const trimmed = rawHash.trim();
@@ -96,13 +110,17 @@ export function decodeShareHash(rawHash: string): ShareDecodeResult {
 
   const encoded = withoutHash.slice(2);
   const parts = encoded.split('.');
-  if (parts.length !== 3) {
+  if (parts.length !== 3 && parts.length !== 4) {
     return { kind: 'invalid', reason: 'malformed-format' };
   }
 
-  const [version, rawLocale, rawSlots] = parts;
+  const [version, rawLocale, rawSlots, rawModeFlag] = parts;
   if (version !== SHARE_FORMAT_VERSION) {
     return { kind: 'invalid', reason: 'unsupported-version' };
+  }
+
+  if (rawModeFlag !== undefined && rawModeFlag !== SHARE_ALL_DECKS_FLAG) {
+    return { kind: 'invalid', reason: 'malformed-format' };
   }
 
   if (!rawSlots) {
@@ -119,7 +137,7 @@ export function decodeShareHash(rawHash: string): ShareDecodeResult {
 
   const tokens = rawSlots.split(',');
   const seen = new Set<CardId>();
-  let resolvedDeckId: DeckId | null = null;
+  const decksSeen = new Set<DeckId>();
   const drawnCardIds: CardId[] = [];
   const modifiers: (ModifierId | null)[] = [];
   const revealed: boolean[] = [];
@@ -154,13 +172,6 @@ export function decodeShareHash(rawHash: string): ShareDecodeResult {
       continue;
     }
 
-    if (resolvedDeckId === null) {
-      resolvedDeckId = deck.id;
-    } else if (deck.id !== resolvedDeckId) {
-      reasons.push('mixed-deck');
-      continue;
-    }
-
     if (seen.has(card.id)) {
       reasons.push('duplicate-card');
       continue;
@@ -177,14 +188,20 @@ export function decodeShareHash(rawHash: string): ShareDecodeResult {
     }
 
     seen.add(card.id);
+    decksSeen.add(deck.id);
     drawnCardIds.push(card.id);
     modifiers.push(modifierId);
     revealed.push(hiddenFlag !== 'h');
   }
 
-  if (drawnCardIds.length === 0 || resolvedDeckId === null) {
+  if (drawnCardIds.length === 0) {
     return { kind: 'invalid', reason: reasons[0] ?? 'no-valid-cards' };
   }
+
+  const resolvedDeckId: ReadingDeckId =
+    rawModeFlag === SHARE_ALL_DECKS_FLAG || decksSeen.size > 1
+      ? ALL_DECKS_ID
+      : (Array.from(decksSeen)[0] ?? DEFAULT_DECK_ID);
 
   const payload: RestoredReadingInput = {
     deckId: resolvedDeckId,

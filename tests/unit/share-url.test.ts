@@ -127,23 +127,84 @@ describe('Shareable Reading URL Codec — Multi-Deck Prefixes & Legacy Classic C
     expect(url).toBe('https://bookclub.example/tarot/?utm=chat#r=1.it.c09:c');
   });
 
-  it('recovers partial valid prefixes cleanly while deduplicating, truncating >5 cards, dropping invalid modifiers, and rejecting mixed decks', () => {
+  it('round-trips a mixed-deck "all" spread with .a flag, single-deck-by-chance "all" spread, and infers "all" for 3-part mixed-deck hashes', () => {
+    const mixedDrawn: DrawnSlot[] = [
+      { position: 1, cardId: 'classic-00-fool', modifierId: 'setting', revealed: true },
+      { position: 2, cardId: 'writers-14-calvino', modifierId: null, revealed: false },
+      {
+        position: 3,
+        cardId: 'classic-19-sun',
+        modifierId: 'resonance',
+        revealed: true,
+      },
+    ];
+
+    const mixedHash = encodeShareHash({ deckId: 'all', locale: 'it', drawn: mixedDrawn });
+    expect(mixedHash).toBe(`${SHARE_HASH_PREFIX}1.it.c00:s,w14h,c19:r.a`);
+    expect(decodeShareHash(mixedHash)).toEqual({
+      kind: 'ok',
+      payload: {
+        deckId: 'all',
+        locale: 'it',
+        drawnCardIds: ['classic-00-fool', 'writers-14-calvino', 'classic-19-sun'],
+        modifiers: ['setting', null, 'resonance'],
+        revealed: [true, false, true],
+        dealFaceDown: false,
+      },
+    });
+
+    // Single-deck-by-chance spread created in 'all' mode preserves 'all' via .a flag
+    const singleByChanceHash = encodeShareHash({
+      deckId: 'all',
+      locale: 'en',
+      drawn: [
+        { position: 1, cardId: 'classic-09-hermit', modifierId: null, revealed: true },
+      ],
+    });
+    expect(singleByChanceHash).toBe(`${SHARE_HASH_PREFIX}1.en.c09.a`);
+    expect(decodeShareHash(singleByChanceHash)).toEqual({
+      kind: 'ok',
+      payload: {
+        deckId: 'all',
+        locale: 'en',
+        drawnCardIds: ['classic-09-hermit'],
+        modifiers: [null],
+        revealed: [true],
+        dealFaceDown: false,
+      },
+    });
+
+    // 3-part mixed-deck hash (without .a) still decodes cleanly as 'all' with zero warning
+    expect(decodeShareHash('#r=1.it.c00:s,w14h,c19:r')).toEqual({
+      kind: 'ok',
+      payload: {
+        deckId: 'all',
+        locale: 'it',
+        drawnCardIds: ['classic-00-fool', 'writers-14-calvino', 'classic-19-sun'],
+        modifiers: ['setting', null, 'resonance'],
+        revealed: [true, false, true],
+        dealFaceDown: false,
+      },
+    });
+  });
+
+  it('recovers partial valid prefixes cleanly across mixed decks while deduplicating, truncating >5 cards, and dropping invalid modifiers', () => {
     const partial = decodeShareHash(
       '#r=1.it.c00:s,c00:t,c99,w01,c09:bogus,c16h:n,c19,c20,c21',
     );
     expect(partial.kind).toBe('partial');
     if (partial.kind === 'partial') {
-      expect(partial.payload.deckId).toBe('classic');
+      expect(partial.payload.deckId).toBe('all');
       expect(partial.payload.locale).toBe('it');
       expect(partial.payload.drawnCardIds).toEqual([
         'classic-00-fool',
+        'writers-01-borges',
         'classic-09-hermit',
         'classic-16-tower',
         'classic-19-sun',
-        'classic-20-judgement',
       ]);
-      expect(partial.payload.modifiers).toEqual(['setting', null, 'tension', null, null]);
-      expect(partial.payload.revealed).toEqual([true, true, false, true, true]);
+      expect(partial.payload.modifiers).toEqual(['setting', null, null, 'tension', null]);
+      expect(partial.payload.revealed).toEqual([true, true, true, false, true]);
     }
 
     const badLocale = decodeShareHash('#r=1.fr.02');
@@ -155,7 +216,7 @@ describe('Shareable Reading URL Codec — Multi-Deck Prefixes & Legacy Classic C
     }
   });
 
-  it('returns invalid without throwing on corrupted, unsupported-version, unknown-prefix, or empty share hashes', () => {
+  it('returns invalid without throwing on corrupted, unsupported-version, unknown-prefix, invalid 4th segment, or empty share hashes', () => {
     const invalidInputs = [
       '#r=',
       '#r=garbage',
@@ -164,6 +225,7 @@ describe('Shareable Reading URL Codec — Multi-Deck Prefixes & Legacy Classic C
       '#r=1.it.99,xx',
       '#r=1.it.z00,z01',
       '#r=1.it.c00.extra',
+      '#r=1.it.c00.a.extra',
       'r=1.en.abc:def',
     ];
 

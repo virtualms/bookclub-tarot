@@ -1,7 +1,7 @@
 import {
   DEFAULT_DECK_ID,
-  getDeckCardIds,
-  isDeckId,
+  getReadingDeckCardIds,
+  isReadingDeckId,
   normalizeCardId,
 } from '../data/decks';
 import { shuffleItems } from './shuffle';
@@ -10,10 +10,10 @@ import { MODIFIER_IDS } from './types';
 import type {
   CardId,
   CopyStatus,
-  DeckId,
   DrawnSlot,
   Locale,
   ModifierId,
+  ReadingDeckId,
   ReadingState,
   SlotNumber,
 } from './types';
@@ -21,7 +21,7 @@ import type {
 export const MAX_SPREAD_CARDS = 5;
 
 export interface RestoredReadingInput {
-  readonly deckId?: DeckId;
+  readonly deckId?: ReadingDeckId;
   readonly locale?: Locale;
   readonly drawnCardIds?: readonly CardId[];
   readonly modifiers?: readonly (ModifierId | null)[];
@@ -43,10 +43,12 @@ export function createInitialReadingState(
   restored?: RestoredReadingInput,
   rng?: RandomGenerator,
 ): ReadingState {
-  const deckId: DeckId = isDeckId(restored?.deckId) ? restored.deckId : DEFAULT_DECK_ID;
+  const deckId: ReadingDeckId = isReadingDeckId(restored?.deckId)
+    ? restored.deckId
+    : DEFAULT_DECK_ID;
   const locale: Locale = restored?.locale === 'en' ? 'en' : 'it';
   const dealFaceDown = restored?.dealFaceDown === true;
-  const deckCardIds = getDeckCardIds(deckId);
+  const deckCardIds = getReadingDeckCardIds(deckId);
   const validIds = new Set<CardId>(deckCardIds);
   const seen = new Set<CardId>();
   const drawn: DrawnSlot[] = [];
@@ -96,7 +98,7 @@ export function drawNextCard(state: ReadingState, rng?: RandomGenerator): Readin
 
   if (pool.length === 0) {
     const onTable = new Set(state.drawn.map((slot) => slot.cardId));
-    const deckCardIds = getDeckCardIds(state.deckId);
+    const deckCardIds = getReadingDeckCardIds(state.deckId);
     const recyclable = deckCardIds.filter((id) => !onTable.has(id));
     if (recyclable.length === 0) {
       return state;
@@ -147,7 +149,7 @@ export function resetReading(state: ReadingState, rng?: RandomGenerator): Readin
     deckId: state.deckId,
     locale: state.locale,
     drawn: [],
-    remainingPool: shuffleItems(getDeckCardIds(state.deckId), rng),
+    remainingPool: shuffleItems(getReadingDeckCardIds(state.deckId), rng),
     discardedPool: [],
     dealFaceDown: state.dealFaceDown,
     activeCardIndex: null,
@@ -156,23 +158,24 @@ export function resetReading(state: ReadingState, rng?: RandomGenerator): Readin
 }
 
 /**
- * Switch the active reading deck. Re-selecting the current deck is a no-op;
- * selecting a different deck clears drawn cards and shuffles the newly chosen deck
- * while preserving locale and dealFaceDown preferences.
+ * Switch the active reading deck (individual deck or `'all'` combined pool).
+ * Re-selecting the current option is a no-op; selecting a different option clears
+ * drawn cards and shuffles the newly chosen pool while preserving locale and
+ * dealFaceDown preferences.
  */
 export function selectDeck(
   state: ReadingState,
-  nextDeckId: DeckId,
+  nextDeckId: ReadingDeckId,
   rng?: RandomGenerator,
 ): ReadingState {
-  if (!isDeckId(nextDeckId) || state.deckId === nextDeckId) {
+  if (!isReadingDeckId(nextDeckId) || state.deckId === nextDeckId) {
     return state;
   }
   return {
     deckId: nextDeckId,
     locale: state.locale,
     drawn: [],
-    remainingPool: shuffleItems(getDeckCardIds(nextDeckId), rng),
+    remainingPool: shuffleItems(getReadingDeckCardIds(nextDeckId), rng),
     discardedPool: [],
     dealFaceDown: state.dealFaceDown,
     activeCardIndex: null,
@@ -254,7 +257,7 @@ export function redrawCard(
     nextDiscarded = [...state.discardedPool, replacedId];
   } else {
     const tableIds = new Set(state.drawn.map((slot) => slot.cardId));
-    const deckCardIds = getDeckCardIds(state.deckId);
+    const deckCardIds = getReadingDeckCardIds(state.deckId);
     const recyclable = deckCardIds.filter((id) => !tableIds.has(id) && id !== replacedId);
     const shuffled = shuffleItems(recyclable, rng);
     const [picked, ...rest] = shuffled;

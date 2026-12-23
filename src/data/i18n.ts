@@ -39,6 +39,8 @@ export interface UiDictionary {
   readonly deckHeading: string;
   readonly deckSelectLabel: string;
   readonly deckSelectAria: string;
+  readonly readingAllDecksOption: string;
+  readonly allDecksBackAlt: string;
   readonly drawCardAria: string;
   readonly deckLimitReached: string;
   readonly drawAllCta: string;
@@ -186,6 +188,9 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     deckHeading: 'Mazzo',
     deckSelectLabel: 'Mazzo',
     deckSelectAria: 'Seleziona il mazzo di carte',
+    readingAllDecksOption: 'Tutti',
+    allDecksBackAlt:
+      'Retro del mazzo combinato con carte da tutti i mazzi dei Tarocchi del Book Club',
     drawCardAria: 'Pesca la prossima carta dal mazzo dei Tarocchi',
     deckLimitReached:
       'Stesa completa (5 su 5) — avvia una Nuova Lettura per pescare ancora.',
@@ -363,6 +368,9 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     deckHeading: 'Deck',
     deckSelectLabel: 'Deck',
     deckSelectAria: 'Select tarot deck',
+    readingAllDecksOption: 'All',
+    allDecksBackAlt:
+      'Combined tarot deck back containing cards from all Bookclub Tarot decks',
     drawCardAria: 'Draw the next card from the Tarot deck',
     deckLimitReached: 'Spread complete (5 of 5) — start a New Reading to draw again.',
     drawAllCta: 'Draw All',

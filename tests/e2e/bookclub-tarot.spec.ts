@@ -1140,4 +1140,89 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
       'writers-00-cervantes',
     );
   });
+
+  test('supports "Tutti" / "All" multi-deck Reading selection, mixed-deck draws & reload, mixed-deck share URLs, Album isolation, >=44px mobile touch targets, and axe WCAG AA (013)', async ({
+    page,
+  }) => {
+    await page.goto('./');
+
+    // Reading deck dropdown defaults to Classic and includes "Tutti" (IT)
+    const readingDeckSelect = page.getByTestId('reading-deck-select');
+    await expect(readingDeckSelect).toHaveValue('classic');
+    await expect(readingDeckSelect.locator('option[value="all"]')).toHaveText('Tutti');
+
+    const viewport = page.viewportSize();
+    if (viewport && viewport.width <= 760) {
+      const selectBox = await readingDeckSelect.boundingBox();
+      expect(selectBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+
+    // Select "Tutti" -> updates deck station to data-deck-id="all" and draws 5 unique cards
+    await readingDeckSelect.selectOption('all');
+    await expect(readingDeckSelect).toHaveValue('all');
+    await expect(page.getByTestId('deck-station')).toHaveAttribute('data-deck-id', 'all');
+
+    await page.locator('[data-action="draw-all"]').click();
+    await expect(page.locator('[data-action="open-card"]')).toHaveCount(5);
+    const drawnAllIds = await page
+      .locator('[data-action="open-card"]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('data-card-id')));
+    expect(new Set(drawnAllIds).size).toBe(5);
+
+    // Reload preserves "Tutti" selection and exact drawn spread
+    await page.reload();
+    await expect(page.getByTestId('reading-deck-select')).toHaveValue('all');
+    const reloadedAllIds = await page
+      .locator('[data-action="open-card"]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('data-card-id')));
+    expect(reloadedAllIds).toEqual(drawnAllIds);
+
+    // Hydrate a mixed-deck shareable URL with both Classic & Writers cards (including a concealed Writers card)
+    await page.goto('./#r=1.it.c00:s,w14h,w22:r.a');
+    await expect(page.getByTestId('share-invalid-notice')).toHaveCount(0);
+    await expect(page.getByTestId('reading-deck-select')).toHaveValue('all');
+    await expect(page.locator('[data-action="open-card"]')).toHaveCount(2);
+    await expect(page.locator('[data-action="reveal-card"]')).toHaveCount(1);
+    await expect(
+      page.locator('[data-action="reveal-card"] .tarot-card-face--back .tarot-card-img'),
+    ).toHaveAttribute('src', './cards/writers/card-back.webp');
+
+    // Reveal and step through detail dialog across Classic & Writers cards
+    await page.locator('[data-action="reveal-card"]').click();
+    await expect(page.locator('[data-action="open-card"]')).toHaveCount(3);
+    await page.locator('[data-action="open-card"][data-card-index="0"]').click();
+    const detailDialog = page.locator('dialog[aria-labelledby="card-detail-title"]');
+    await expect(detailDialog).toBeVisible();
+    await detailDialog.locator('[data-action="next-card"]').click();
+    await expect(detailDialog).toContainText('Italo Calvino');
+    await page.keyboard.press('Escape');
+    await expect(detailDialog).not.toBeVisible();
+
+    // Album deck filter changes remain completely isolated from Reading "Tutti"
+    const modeNav = page.locator('nav.mode-nav');
+    await modeNav.locator('[data-mode="album"]').click();
+    await page.getByTestId('album-deck-filter').selectOption('writers');
+    await modeNav.locator('[data-mode="reading"]').click();
+    await expect(page.getByTestId('reading-deck-select')).toHaveValue('all');
+    await expect(page.locator('[data-action="open-card"]')).toHaveCount(3);
+
+    // Switch language to English -> option label reads "All"
+    await modeNav.locator('[data-mode="settings"]').click();
+    await page.locator('[data-action="settings-set-locale"][data-locale="en"]').click();
+    await modeNav.locator('[data-mode="reading"]').click();
+    await expect(
+      page.getByTestId('reading-deck-select').locator('option[value="all"]'),
+    ).toHaveText('All');
+
+    // Zero horizontal overflow and 0 axe-core WCAG AA violations
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      ),
+    ).toBe(false);
+    const axeAllDecks = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(axeAllDecks.violations).toEqual([]);
+  });
 });

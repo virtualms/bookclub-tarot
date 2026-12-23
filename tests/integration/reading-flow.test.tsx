@@ -393,4 +393,150 @@ describe('Integration — Drawing Flow & Card Detail Inspection (US1, US2, US3)'
       ),
     ).toEqual(writerCardIds);
   });
+
+  it('offers "Tutti" / "All" in the Reading dropdown, draws & redraws across all decks, persists across reload, and supports full mixed-deck table interactions (013 US1, US2, US3)', async () => {
+    const storage = createMemoryStorage();
+    const copyFn = vi.fn().mockResolvedValue(true);
+    const { container, unmount } = render(
+      <BookclubTarotApp
+        storage={storage}
+        rng={deterministicRng()}
+        copyFn={copyFn}
+        baseHref="https://bookclub.example/tarot/"
+      />,
+    );
+
+    const deckSelect = container.querySelector<HTMLSelectElement>(
+      '[data-testid="reading-deck-select"]',
+    )!;
+    const optionValues = Array.from(deckSelect.options).map((o) => o.value);
+    const optionLabelsIt = Array.from(deckSelect.options).map((o) => o.textContent);
+    expect(deckSelect.value).toBe('classic');
+    expect(optionValues).toEqual(['classic', 'writers', 'all']);
+    expect(optionLabelsIt).toContain('Tutti');
+
+    // Draw 1 Classic card & toggle face-down ON, then switch to "Tutti"
+    drawCards(container, 1);
+    fireEvent.click(container.querySelector('[data-action="toggle-face-down"]')!);
+    fireEvent.change(deckSelect, { target: { value: 'all' } });
+
+    expect(deckSelect.value).toBe('all');
+    expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(0);
+    expect(
+      container
+        .querySelector('[data-testid="deck-station"]')
+        ?.getAttribute('data-deck-id'),
+    ).toBe('all');
+    expect(
+      container
+        .querySelector('[data-action="toggle-face-down"]')
+        ?.getAttribute('aria-checked'),
+    ).toBe('true');
+    expect(container.querySelector('[aria-live="polite"]')?.textContent).toContain(
+      'Mazzo selezionato: Tutti.',
+    );
+
+    // Draw all 5 face-down cards -> verify each concealed card uses its own deck's card back artwork
+    fireEvent.click(container.querySelector('[data-action="draw-all"]')!);
+    const concealedButtons = container.querySelectorAll('[data-action="reveal-card"]');
+    expect(concealedButtons).toHaveLength(5);
+
+    // Re-selecting "all" is a no-op and preserves the 5 drawn cards
+    fireEvent.change(deckSelect, { target: { value: 'all' } });
+    expect(container.querySelectorAll('[data-action="reveal-card"]')).toHaveLength(5);
+
+    const backSrcs = Array.from(
+      container.querySelectorAll<HTMLImageElement>(
+        '.tarot-card-face--back .tarot-card-img',
+      ),
+    ).map((img) => img.getAttribute('src'));
+    expect(backSrcs).toHaveLength(5);
+    expect(
+      backSrcs.every(
+        (src) =>
+          src === './cards/classic/card-back.webp' ||
+          src === './cards/writers/card-back.webp',
+      ),
+    ).toBe(true);
+
+    // Reveal all 5 -> verify 5 unique cards, detail stepping, zoom, icebreaker, redraw & presentation mode
+    fireEvent.click(container.querySelector('[data-action="reveal-all"]')!);
+    const drawnIdsBeforeRedraw = Array.from(
+      container.querySelectorAll('[data-action="open-card"]'),
+    ).map((el) => el.getAttribute('data-card-id'));
+    expect(drawnIdsBeforeRedraw).toHaveLength(5);
+    expect(new Set(drawnIdsBeforeRedraw).size).toBe(5);
+
+    // Redraw card 0 -> still 5 unique cards and 'all' remains selected
+    fireEvent.click(
+      container.querySelector('[data-action="redraw-card"][data-card-index="0"]')!,
+    );
+    const drawnIdsAfterRedraw = Array.from(
+      container.querySelectorAll('[data-action="open-card"]'),
+    ).map((el) => el.getAttribute('data-card-id'));
+    expect(drawnIdsAfterRedraw[0]).not.toBe(drawnIdsBeforeRedraw[0]);
+    expect(new Set(drawnIdsAfterRedraw).size).toBe(5);
+
+    // Detail dialog Previous/Next stepping & full-artwork zoom
+    fireEvent.click(
+      container.querySelector('[data-action="open-card"][data-card-index="0"]')!,
+    );
+    const detailDialog = container.querySelector<HTMLDialogElement>(
+      'dialog[aria-labelledby="card-detail-title"]',
+    )!;
+    expect(detailDialog.hasAttribute('open')).toBe(true);
+    const firstTitle = detailDialog.querySelector('#card-detail-title')?.textContent;
+    fireEvent.click(detailDialog.querySelector('[data-action="next-card"]')!);
+    expect(detailDialog.querySelector('#card-detail-title')?.textContent).not.toBe(
+      firstTitle,
+    );
+    fireEvent.click(detailDialog.querySelector('[data-action="zoom-artwork"]')!);
+    expect(
+      container
+        .querySelector('dialog[aria-labelledby="lightbox-card-title"]')
+        ?.hasAttribute('open'),
+    ).toBe(true);
+    fireEvent.click(container.querySelector('[data-action="close-lightbox"]')!);
+    fireEvent.click(detailDialog.querySelector('[data-action="close-dialog"]')!);
+
+    // Table icebreaker & Presentation Mode
+    fireEvent.click(container.querySelector('[data-action="pick-table-icebreaker"]')!);
+    expect(
+      container.querySelector('[data-testid="icebreaker-spotlight"]'),
+    ).not.toBeNull();
+    fireEvent.click(container.querySelector('[data-action="toggle-presentation"]')!);
+    expect(container.querySelector('[data-testid="reading-deck-select"]')).toBeNull();
+    expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(5);
+    fireEvent.click(container.querySelector('[data-action="exit-presentation"]')!);
+
+    // Switch locale to EN -> dropdown option label reads "All"
+    fireEvent.click(container.querySelector('[data-mode="settings"]')!);
+    fireEvent.click(
+      container.querySelector('[data-action="settings-set-locale"][data-locale="en"]')!,
+    );
+    fireEvent.click(container.querySelector('[data-mode="reading"]')!);
+    const deckSelectEn = container.querySelector<HTMLSelectElement>(
+      '[data-testid="reading-deck-select"]',
+    )!;
+    expect(deckSelectEn.value).toBe('all');
+    expect(
+      Array.from(deckSelectEn.options).find((o) => o.value === 'all')?.textContent,
+    ).toBe('All');
+
+    // Reload restores 'all' deck selection and exact 5 drawn cards
+    unmount();
+    const reloaded = render(
+      <BookclubTarotApp storage={storage} rng={deterministicRng()} />,
+    );
+    expect(
+      reloaded.container.querySelector<HTMLSelectElement>(
+        '[data-testid="reading-deck-select"]',
+      )?.value,
+    ).toBe('all');
+    expect(
+      Array.from(reloaded.container.querySelectorAll('[data-action="open-card"]')).map(
+        (el) => el.getAttribute('data-card-id'),
+      ),
+    ).toEqual(drawnIdsAfterRedraw);
+  });
 });

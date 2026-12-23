@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TAROT_DECK, WRITERS_DECK, getCardById } from '../../src/data/deck';
+import { ALL_CARDS, TAROT_DECK, WRITERS_DECK, getCardById } from '../../src/data/deck';
 import { NARRATIVE_MODIFIERS } from '../../src/data/positions';
 import { formatDiscussionGuide } from '../../src/domain/discussion-guide';
 import { createInitialReadingState } from '../../src/domain/reading';
@@ -80,5 +80,41 @@ describe('Bilingual Discussion Guide Formatter — Classic & Famous Writers Deck
       revealed: [false, false],
     });
     expect(formatDiscussionGuide(allHidden, TAROT_DECK, NARRATIVE_MODIFIERS)).toBe('');
+  });
+
+  it('formats mixed-deck discussion guides under "all" with localized (Tutti) / (All) headers and every revealed card across decks (013)', () => {
+    const mixedIt = createInitialReadingState({
+      deckId: 'all',
+      locale: 'it',
+      drawnCardIds: ['classic-00-fool', 'writers-14-calvino', 'writers-09-woolf'],
+      modifiers: ['setting', null, 'resonance'],
+      revealed: [true, true, false],
+    });
+    const outputIt = formatDiscussionGuide(mixedIt, ALL_CARDS, NARRATIVE_MODIFIERS);
+    const fool = getCardById('classic-00-fool');
+    const calvino = getCardById('writers-14-calvino');
+    const woolf = getCardById('writers-09-woolf');
+
+    expect(outputIt).toContain(
+      '✦ Tarocchi del Book Club (Tutti) — Guida alla Discussione (2/5 carte) ✦',
+    );
+    expect(outputIt).toContain(fool.title.it);
+    expect(outputIt).toContain(calvino.title.it);
+    expect(outputIt).not.toContain(woolf.title.it);
+
+    const mixedEn = createInitialReadingState({
+      deckId: 'all',
+      locale: 'en',
+      drawnCardIds: ['classic-19-sun', 'writers-22-tolkien'],
+      modifiers: [null, 'character'],
+      revealed: [true, true],
+    });
+    const outputEn = formatDiscussionGuide(mixedEn, ALL_CARDS, NARRATIVE_MODIFIERS);
+    const sun = getCardById('classic-19-sun');
+    const tolkien = getCardById('writers-22-tolkien');
+
+    expect(outputEn).toContain('✦ Bookclub Tarot (All) — Discussion Guide (2/5 cards) ✦');
+    expect(outputEn).toContain(sun.title.en);
+    expect(outputEn).toContain(tolkien.title.en);
   });
 });

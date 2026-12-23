@@ -2,11 +2,11 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { getUiCopy } from '../data/i18n';
 import { MAX_SPREAD_CARDS } from '../domain/reading';
-import type { DeckDefinition, Locale } from '../domain/types';
+import type { DeckStackVisual, Locale } from '../domain/types';
 import { CARD_HOVER_SPRING, DECK_SHUFFLE_KEYFRAMES } from '../motion/presets';
 
 export interface DeckStackProps {
-  readonly deck: DeckDefinition;
+  readonly deck: DeckStackVisual;
   readonly locale: Locale;
   readonly drawnCount: number;
   readonly shuffleVersion: number;

@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
-import { getCardById, getDeckById } from '../data/decks';
+import {
+  getCardById,
+  getReadingDeckCards,
+  getReadingDeckDisplayName,
+} from '../data/decks';
 import { getUiCopy } from '../data/i18n';
 import { NARRATIVE_MODIFIERS, getModifierById } from '../data/positions';
 import { formatDiscussionGuide } from '../domain/discussion-guide';
@@ -35,9 +39,9 @@ import type { RandomGenerator } from '../domain/shuffle';
 import type {
   CardId,
   CopyStatus,
-  DeckId,
   Locale,
   ModifierId,
+  ReadingDeckId,
   ReadingState,
 } from '../domain/types';
 import { loadReadingSession, saveReadingSession } from '../storage/session-storage';
@@ -101,7 +105,7 @@ export interface UseReadingSessionResult {
   readonly togglePresentationMode: () => void;
   readonly exitPresentationMode: () => void;
   readonly reset: () => void;
-  readonly selectDeck: (deckId: DeckId) => void;
+  readonly selectDeck: (deckId: ReadingDeckId) => void;
   readonly changeLocale: (locale: Locale) => void;
   readonly announceMessage: (message: string) => void;
   readonly copyGuide: () => Promise<void>;
@@ -173,7 +177,7 @@ type SessionAction =
   | { readonly type: 'RESET'; readonly rng?: RandomGenerator }
   | {
       readonly type: 'SELECT_DECK';
-      readonly deckId: DeckId;
+      readonly deckId: ReadingDeckId;
       readonly rng?: RandomGenerator;
     }
   | {
@@ -852,7 +856,10 @@ function sessionReducer(
       if (nextReading === reading) {
         return current;
       }
-      const nextDeck = getDeckById(nextReading.deckId);
+      const nextDeckName = getReadingDeckDisplayName(
+        nextReading.deckId,
+        nextReading.locale,
+      );
       return {
         reading: nextReading,
         reduceMotion: current.reduceMotion,
@@ -873,7 +880,7 @@ function sessionReducer(
         mutationVersion: current.mutationVersion + 1,
         announcement: nextAnnouncement(
           current.announcement,
-          copy.announceDeckChanged(nextDeck.name[nextReading.locale]),
+          copy.announceDeckChanged(nextDeckName),
         ),
       };
     }
@@ -1181,7 +1188,7 @@ export function useReadingSession(
   }, [rng]);
 
   const selectDeck = useCallback(
-    (deckId: DeckId) => {
+    (deckId: ReadingDeckId) => {
       dispatch({ type: 'SELECT_DECK', deckId, rng });
     },
     [rng],
@@ -1199,12 +1206,8 @@ export function useReadingSession(
     const latest = stateRef.current;
     if (!latest.drawn.some((slot) => slot.revealed)) return;
 
-    const activeDeck = getDeckById(latest.deckId);
-    const formatted = formatDiscussionGuide(
-      latest,
-      activeDeck.cards,
-      NARRATIVE_MODIFIERS,
-    );
+    const activeCards = getReadingDeckCards(latest.deckId);
+    const formatted = formatDiscussionGuide(latest, activeCards, NARRATIVE_MODIFIERS);
     if (!formatted) return;
 
     const ok = await copyFn(formatted);
@@ -1264,8 +1267,8 @@ export function useReadingSession(
     if (session.reading.copyStatus !== 'fallback' || session.reading.drawn.length === 0) {
       return '';
     }
-    const activeDeck = getDeckById(session.reading.deckId);
-    return formatDiscussionGuide(session.reading, activeDeck.cards, NARRATIVE_MODIFIERS);
+    const activeCards = getReadingDeckCards(session.reading.deckId);
+    return formatDiscussionGuide(session.reading, activeCards, NARRATIVE_MODIFIERS);
   }, [session.reading]);
 
   const fallbackShareText = useMemo(() => {

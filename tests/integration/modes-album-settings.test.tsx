@@ -271,6 +271,40 @@ describe('Integration — Alchemical Top Bar, Album Mode & Settings Mode (008)',
         el.getAttribute('data-card-id'),
       ),
     ).toEqual(readingIdsBefore);
+
+    // Switch Reading to "all", draw 3 mixed-deck cards, change Album filter, and verify Reading "all" stays intact (013 US3)
+    fireEvent.change(
+      container.querySelector<HTMLSelectElement>('[data-testid="reading-deck-select"]')!,
+      { target: { value: 'all' } },
+    );
+    const allDeckBtn = container.querySelector<HTMLButtonElement>(
+      '.deck-stack-btn[data-action="draw-one"]',
+    )!;
+    fireEvent.click(allDeckBtn);
+    fireEvent.click(allDeckBtn);
+    fireEvent.click(allDeckBtn);
+    const allReadingIds = Array.from(
+      container.querySelectorAll('[data-action="open-card"]'),
+    ).map((el) => el.getAttribute('data-card-id'));
+    expect(allReadingIds).toHaveLength(3);
+
+    fireEvent.click(container.querySelector('[data-mode="album"]')!);
+    const albumFilterAgain = container.querySelector<HTMLSelectElement>(
+      '[data-testid="album-deck-filter"]',
+    )!;
+    fireEvent.change(albumFilterAgain, { target: { value: 'writers' } });
+    fireEvent.change(albumFilterAgain, { target: { value: 'classic' } });
+
+    fireEvent.click(container.querySelector('[data-mode="reading"]')!);
+    expect(
+      container.querySelector<HTMLSelectElement>('[data-testid="reading-deck-select"]')
+        ?.value,
+    ).toBe('all');
+    expect(
+      Array.from(container.querySelectorAll('[data-action="open-card"]')).map((el) =>
+        el.getAttribute('data-card-id'),
+      ),
+    ).toEqual(allReadingIds);
   });
 
   it('configures language, deal face-down, reduced animations, and session reset from Settings and persists across reload', () => {

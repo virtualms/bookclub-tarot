@@ -19,7 +19,12 @@ import {
   setLocale,
   stepCardDetail,
 } from '../../src/domain/reading';
-import { CARD_IDS, MODIFIER_IDS, WRITER_CARD_IDS } from '../../src/domain/types';
+import {
+  ALL_CARD_IDS,
+  CARD_IDS,
+  MODIFIER_IDS,
+  WRITER_CARD_IDS,
+} from '../../src/domain/types';
 
 function deterministicRng(): () => number {
   let step = 0;
@@ -363,5 +368,78 @@ describe('Reading State Engine — Multi-Deck Selection & Pool Isolation (011)',
       expect(state.drawn.every((s) => s.cardId.startsWith('writers-'))).toBe(true);
       expect(new Set(state.drawn.map((s) => s.cardId)).size).toBe(5);
     }
+  });
+});
+
+describe('Reading State Engine — Combined "Tutti" / "All" Decks Mode (013)', () => {
+  it('switches to "all", shuffles the full combined catalog pool, treats re-selecting "all" as a no-op, and preserves preferences', () => {
+    const rng = deterministicRng();
+    let state = createInitialReadingState({ locale: 'en', dealFaceDown: true }, rng);
+    state = drawNextCard(state, rng);
+    expect(state.drawn).toHaveLength(1);
+
+    state = selectDeck(state, 'all', rng);
+    expect(state.deckId).toBe('all');
+    expect(state.locale).toBe('en');
+    expect(state.dealFaceDown).toBe(true);
+    expect(state.drawn).toEqual([]);
+    expect(state.remainingPool).toHaveLength(ALL_CARD_IDS.length);
+    expect(new Set(state.remainingPool).size).toBe(ALL_CARD_IDS.length);
+
+    // Draw 2 cards and verify re-selecting 'all' is a strict no-op
+    state = drawNextCard(drawNextCard(state, rng), rng);
+    expect(state.drawn).toHaveLength(2);
+    expect(selectDeck(state, 'all', rng)).toBe(state);
+
+    // Reset preserves 'all' deck selection and reshuffles the full combined pool
+    const afterReset = resetReading(state, rng);
+    expect(afterReset.deckId).toBe('all');
+    expect(afterReset.drawn).toEqual([]);
+    expect(afterReset.remainingPool).toHaveLength(ALL_CARD_IDS.length);
+  });
+
+  it('draws mixed-deck spreads without duplicates, recycles across all decks on repeated redraws, and retains "all" when drawn cards happen to come from one deck', () => {
+    const rng = deterministicRng();
+    let state = createInitialReadingState({ deckId: 'all', locale: 'it' }, rng);
+
+    // Draw all 5 cards -> spans both classic and writers with zero duplicates
+    state = drawAllRemainingCards(state, rng);
+    expect(state.deckId).toBe('all');
+    expect(state.drawn).toHaveLength(5);
+    expect(new Set(state.drawn.map((s) => s.cardId)).size).toBe(5);
+    expect(state.remainingPool).toHaveLength(ALL_CARD_IDS.length - 5);
+
+    const seenDecks = new Set<string>(
+      state.drawn.map((s) => (s.cardId.startsWith('classic-') ? 'classic' : 'writers')),
+    );
+
+    // Redraw across more than the full 45-card combined pool to exercise cross-deck recycling
+    for (let step = 0; step < ALL_CARD_IDS.length + 10; step += 1) {
+      const prevId = state.drawn[0]!.cardId;
+      state = redrawCard(state, 0, rng);
+      expect(state.deckId).toBe('all');
+      expect(state.drawn[0]!.cardId).not.toBe(prevId);
+      expect(new Set(state.drawn.map((s) => s.cardId)).size).toBe(5);
+      seenDecks.add(
+        state.drawn[0]!.cardId.startsWith('classic-') ? 'classic' : 'writers',
+      );
+    }
+    expect(seenDecks.has('classic')).toBe(true);
+    expect(seenDecks.has('writers')).toBe(true);
+
+    // Hydrating 'all' with cards that happen to belong to a single deck still keeps deckId === 'all'
+    const singleDeckByChance = createInitialReadingState(
+      {
+        deckId: 'all',
+        locale: 'it',
+        drawnCardIds: ['classic-00-fool', 'classic-09-hermit'],
+      },
+      rng,
+    );
+    expect(singleDeckByChance.deckId).toBe('all');
+    expect(singleDeckByChance.remainingPool).toHaveLength(ALL_CARD_IDS.length - 2);
+    expect(singleDeckByChance.remainingPool.some((id) => id.startsWith('writers-'))).toBe(
+      true,
+    );
   });
 });

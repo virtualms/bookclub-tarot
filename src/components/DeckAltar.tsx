@@ -1,9 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react';
 import type { RefObject } from 'react';
-import { DECK_CATALOG } from '../data/decks';
+import { ALL_DECKS_ID, DECK_CATALOG } from '../data/decks';
 import { getUiCopy } from '../data/i18n';
 import { MAX_SPREAD_CARDS } from '../domain/reading';
-import type { CopyStatus, DeckId, Locale } from '../domain/types';
+import type { CopyStatus, Locale, ReadingDeckId } from '../domain/types';
 import type { ShareNotice, ShareStatus } from '../hooks/useReadingSession';
 import { STATUS_BANNER_VARIANTS } from '../motion/presets';
 import {
@@ -17,7 +17,7 @@ import {
 
 export interface DeckAltarProps {
   readonly locale: Locale;
-  readonly activeDeckId: DeckId;
+  readonly activeDeckId: ReadingDeckId;
   readonly drawnCount: number;
   readonly revealedCount: number;
   readonly dealFaceDown: boolean;
@@ -25,7 +25,7 @@ export interface DeckAltarProps {
   readonly copyStatus: CopyStatus;
   readonly shareStatus: ShareStatus;
   readonly shareNotice: ShareNotice;
-  readonly onSelectDeck: (deckId: DeckId) => void;
+  readonly onSelectDeck: (deckId: ReadingDeckId) => void;
   readonly onDrawAll: () => void;
   readonly onToggleDealFaceDown: () => void;
   readonly onRevealAll: () => void;
@@ -89,13 +89,14 @@ export function DeckAltar({
               data-testid="reading-deck-select"
               aria-label={copy.deckSelectAria}
               value={activeDeckId}
-              onChange={(event) => onSelectDeck(event.target.value as DeckId)}
+              onChange={(event) => onSelectDeck(event.target.value as ReadingDeckId)}
             >
               {DECK_CATALOG.map((deck) => (
                 <option key={deck.id} value={deck.id}>
                   {deck.name[locale]}
                 </option>
               ))}
+              <option value={ALL_DECKS_ID}>{copy.readingAllDecksOption}</option>
             </select>
 
             <button

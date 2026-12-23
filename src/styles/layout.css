@@ -205,6 +205,22 @@
   opacity: 0.78;
 }
 
+.deck-station[data-deck-id='all'] .deck-stack-layer--left {
+  background: linear-gradient(155deg, var(--jewel-amethyst), var(--surface-card));
+  border-color: var(--gold-border);
+  opacity: 0.82;
+}
+
+.deck-station[data-deck-id='all'] .deck-stack-layer--right {
+  background: linear-gradient(
+    155deg,
+    var(--jewel-celestial),
+    var(--surface-card-elevated)
+  );
+  border-color: var(--gold-bright);
+  opacity: 0.88;
+}
+
 .deck-stack-btn:disabled {
   cursor: not-allowed;
   opacity: 0.52;
