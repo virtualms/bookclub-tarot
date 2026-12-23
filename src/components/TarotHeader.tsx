@@ -12,6 +12,27 @@ export interface TarotHeaderProps {
 export function TarotHeader({ locale, activeMode, onChangeMode }: TarotHeaderProps) {
   const copy = getUiCopy(locale);
 
+  const headingId =
+    activeMode === 'album'
+      ? 'album-heading'
+      : activeMode === 'settings'
+        ? 'settings-heading'
+        : 'reading-heading';
+
+  const headingTitle =
+    activeMode === 'album'
+      ? copy.albumTitle
+      : activeMode === 'settings'
+        ? copy.settingsTitle
+        : copy.appTitle;
+
+  const subtitle =
+    activeMode === 'album'
+      ? copy.albumSubtitle
+      : activeMode === 'settings'
+        ? copy.settingsSubtitle
+        : copy.appSubtitle;
+
   return (
     <header className="tarot-header">
       <div className="tarot-topbar">
@@ -54,13 +75,13 @@ export function TarotHeader({ locale, activeMode, onChangeMode }: TarotHeaderPro
         </nav>
       </div>
 
-      {activeMode === 'reading' ? (
-        <div className="tarot-brand">
-          <h1 className="tarot-title">{copy.appTitle}</h1>
-          <CelestialDividerSvg />
-          <p className="tarot-subtitle">{copy.appSubtitle}</p>
-        </div>
-      ) : null}
+      <div className="tarot-brand">
+        <h1 id={headingId} className="sr-only">
+          {headingTitle}
+        </h1>
+        <CelestialDividerSvg />
+        <p className="tarot-subtitle">{subtitle}</p>
+      </div>
     </header>
   );
 }

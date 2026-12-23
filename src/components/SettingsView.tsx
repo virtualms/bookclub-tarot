@@ -1,7 +1,7 @@
 import { getUiCopy } from '../data/i18n';
 import { MAX_SPREAD_CARDS } from '../domain/reading';
 import type { Locale } from '../domain/types';
-import { AlchemyMercuryIcon, RedrawIcon } from './icons/UiIcons';
+import { RedrawIcon } from './icons/UiIcons';
 
 export interface SettingsViewProps {
   readonly locale: Locale;
@@ -16,7 +16,7 @@ export interface SettingsViewProps {
 
 /**
  * Centralized Settings mode for interface language, dealing ritual defaults,
- * in-app reduced-motion toggle, active session reset, and deck overview.
+ * in-app reduced-motion toggle, and active session reset.
  */
 export function SettingsView({
   locale,
@@ -36,18 +36,6 @@ export function SettingsView({
       data-testid="settings-view"
       aria-labelledby="settings-heading"
     >
-      <div className="mode-section-head">
-        <div className="mode-section-title-row">
-          <span className="mode-section-emblem" aria-hidden="true">
-            <AlchemyMercuryIcon size={24} />
-          </span>
-          <h1 id="settings-heading" className="mode-section-title">
-            {copy.settingsTitle}
-          </h1>
-        </div>
-        <p className="mode-section-subtitle">{copy.settingsSubtitle}</p>
-      </div>
-
       <div className="settings-grid">
         <article className="settings-card">
           <div className="settings-card__copy">
@@ -139,13 +127,6 @@ export function SettingsView({
             <RedrawIcon size={16} className="btn__icon-svg--refresh" />
             <span>{copy.newReadingCta}</span>
           </button>
-        </article>
-
-        <article className="settings-card settings-card--about">
-          <div className="settings-card__copy">
-            <h2 className="settings-card__title">{copy.settingsAboutHeading}</h2>
-            <p className="settings-card__desc">{copy.settingsAboutDesc}</p>
-          </div>
         </article>
       </div>
     </section>

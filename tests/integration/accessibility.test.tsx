@@ -139,9 +139,25 @@ describe('Integration — Automated Accessibility (axe-core, FR-007, SC-002)', (
   it('passes axe-core checks in Album mode (gallery, inspection dialog, lightbox) and Settings mode', async () => {
     const { container } = render(<BookclubTarotApp storage={createMemoryStorage()} />);
 
+    const expectDecorativeDividerOnly = () => {
+      const dividers = container.querySelectorAll('svg.celestial-divider');
+      expect(dividers).toHaveLength(1);
+      const divider = dividers[0]!;
+      expect(divider.getAttribute('aria-hidden')).toBe('true');
+      expect(divider.getAttribute('focusable')).toBe('false');
+      expect(divider.hasAttribute('tabindex')).toBe(false);
+      expect(
+        divider.querySelectorAll('a, button, input, select, textarea, [tabindex]'),
+      ).toHaveLength(0);
+    };
+
+    // Reading page decorative divider
+    expectDecorativeDividerOnly();
+
     // Album gallery
     fireEvent.click(container.querySelector('[data-mode="album"]')!);
     expect(container.querySelector('[data-testid="album-view"]')).not.toBeNull();
+    expectDecorativeDividerOnly();
     await expectNoA11yViolations(container);
 
     // Album inspection dialog + artwork lightbox
@@ -155,6 +171,7 @@ describe('Integration — Automated Accessibility (axe-core, FR-007, SC-002)', (
     // Settings mode
     fireEvent.click(container.querySelector('[data-mode="settings"]')!);
     expect(container.querySelector('[data-testid="settings-view"]')).not.toBeNull();
+    expectDecorativeDividerOnly();
     await expectNoA11yViolations(container);
   });
 });

@@ -32,8 +32,6 @@ export interface UiDictionary {
   readonly settingsMotionDesc: string;
   readonly settingsSessionHeading: string;
   readonly settingsSessionStatus: (drawn: number, max: number) => string;
-  readonly settingsAboutHeading: string;
-  readonly settingsAboutDesc: string;
   readonly deckRegionLabel: string;
   readonly spreadRegionLabel: string;
   readonly deckHeading: string;
@@ -177,9 +175,6 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
       drawn === 0
         ? 'Nessuna carta sul tavolo in questo momento.'
         : `${drawn} di ${max} carte attualmente sul tavolo.`,
-    settingsAboutHeading: 'Il mazzo del Book Club',
-    settingsAboutDesc:
-      '22 Arcani Maggiori illustrati in stile Midnight Celestial & Art Nouveau, con chiavi di lettura narrative e spunti bilingui salvati localmente nel browser.',
     deckRegionLabel: 'Comandi rapidi di lettura',
     spreadRegionLabel: 'Stesa delle carte pescate',
     deckHeading: 'Mazzo',
@@ -350,9 +345,6 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
       drawn === 0
         ? 'No cards on the table right now.'
         : `${drawn} of ${max} cards currently on the table.`,
-    settingsAboutHeading: 'About the Deck',
-    settingsAboutDesc:
-      '22 Major Arcana illustrated in Midnight Celestial & Art Nouveau style, with bilingual literary commentary and discussion prompts stored locally in your browser.',
     deckRegionLabel: 'Quick reading commands',
     spreadRegionLabel: 'Drawn tarot card spread',
     deckHeading: 'Deck',

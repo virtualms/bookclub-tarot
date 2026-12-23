@@ -856,6 +856,10 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
     // Switch to Settings mode -> toggle EN, face-down, reduced motion -> axe WCAG AA -> zero overflow
     await modeNav.locator('[data-mode="settings"]').click();
     await expect(page.getByTestId('settings-view')).toBeVisible();
+    await expect(page.locator('.settings-card')).toHaveCount(4);
+    await expect(page.getByTestId('settings-view')).not.toContainText(
+      'Il mazzo del Book Club',
+    );
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -888,5 +892,141 @@ test.describe('Bookclub Tarot — End-to-End & WCAG AA Accessibility', () => {
       'aria-checked',
       'true',
     );
+  });
+
+  test('hides redundant visible page titles while rendering identical centered decorative celestial separator between mode nav and subtitle across Reading, Album, and Settings with zero overflow and Presentation Mode hiding', async ({
+    page,
+  }) => {
+    await page.goto('./');
+
+    const measureHeaderDividerGeometry = async () => {
+      await expect(page.locator('.tarot-title')).toHaveCount(0);
+      await expect(page.locator('.mode-section-title')).toHaveCount(0);
+      await expect(page.locator('.mode-section-emblem')).toHaveCount(0);
+      await expect(page.locator('h1')).toHaveClass(/sr-only/);
+      await expect(page.locator('svg.celestial-divider')).toHaveCount(1);
+      await expect(page.locator('svg.celestial-divider')).toBeVisible();
+      await expect(page.locator('p.tarot-subtitle')).toBeVisible();
+
+      return page.evaluate(() => {
+        const nav = document.querySelector('nav.mode-nav');
+        const masthead = document.querySelector('.tarot-brand');
+        const h1 = document.querySelector('h1');
+        const divider = document.querySelector('svg.celestial-divider');
+        const subtitle = document.querySelector('p.tarot-subtitle');
+        if (!nav || !masthead || !h1 || !divider || !subtitle) {
+          return null;
+        }
+        const nRect = nav.getBoundingClientRect();
+        const mRect = masthead.getBoundingClientRect();
+        const hRect = h1.getBoundingClientRect();
+        const dRect = divider.getBoundingClientRect();
+        const sRect = subtitle.getBoundingClientRect();
+        const style = window.getComputedStyle(divider);
+        const centerDelta = Math.abs(
+          dRect.left + dRect.width / 2 - (mRect.left + mRect.width / 2),
+        );
+        return {
+          top: Math.round(dRect.top + window.scrollY),
+          width: Math.round(dRect.width),
+          height: Math.round(dRect.height),
+          color: style.color,
+          titleVisuallyHidden: hRect.width <= 1 && hRect.height <= 1,
+          ariaHidden: divider.getAttribute('aria-hidden'),
+          focusable: divider.getAttribute('focusable'),
+          hasTabIndex: divider.hasAttribute('tabindex'),
+          belowNav: dRect.top >= nRect.bottom - 1,
+          aboveSubtitle: sRect.top >= dRect.bottom - 1,
+          centered: centerDelta <= 2,
+          withinViewport:
+            dRect.left >= 0 && dRect.right <= document.documentElement.clientWidth,
+          hasOverflow:
+            document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        };
+      });
+    };
+
+    const readingGeo = await measureHeaderDividerGeometry();
+    expect(readingGeo).not.toBeNull();
+    expect(readingGeo!.titleVisuallyHidden).toBe(true);
+    expect(readingGeo!.ariaHidden).toBe('true');
+    expect(readingGeo!.focusable).toBe('false');
+    expect(readingGeo!.hasTabIndex).toBe(false);
+    expect(readingGeo!.belowNav).toBe(true);
+    expect(readingGeo!.aboveSubtitle).toBe(true);
+    expect(readingGeo!.centered).toBe(true);
+    expect(readingGeo!.withinViewport).toBe(true);
+    expect(readingGeo!.hasOverflow).toBe(false);
+
+    // Entering Presentation Mode hides masthead & separator; exiting restores it
+    await page.locator('.deck-stack-btn[data-action="draw-one"]').click();
+    await page.locator('[data-action="toggle-presentation"]').click();
+    await expect(page.locator('svg.celestial-divider')).toHaveCount(0);
+    await page.locator('[data-action="exit-presentation"]').click();
+    await expect(page.getByTestId('presentation-bar')).toHaveCount(0);
+    await expect(page.locator('svg.celestial-divider')).toHaveCount(1);
+
+    const modeNav = page.locator('nav.mode-nav');
+
+    // Album page: identical position, geometry, centering, and placement (including empty search state)
+    await modeNav.locator('[data-mode="album"]').click();
+    const albumGeo = await measureHeaderDividerGeometry();
+    expect(albumGeo).not.toBeNull();
+    expect(albumGeo!.titleVisuallyHidden).toBe(true);
+    expect(Math.abs(albumGeo!.top - readingGeo!.top)).toBeLessThanOrEqual(1);
+    expect(Math.abs(albumGeo!.width - readingGeo!.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(albumGeo!.height - readingGeo!.height)).toBeLessThanOrEqual(1);
+    expect(albumGeo!.color).toBe(readingGeo!.color);
+    expect(albumGeo!.ariaHidden).toBe('true');
+    expect(albumGeo!.focusable).toBe('false');
+    expect(albumGeo!.hasTabIndex).toBe(false);
+    expect(albumGeo!.belowNav).toBe(true);
+    expect(albumGeo!.aboveSubtitle).toBe(true);
+    expect(albumGeo!.centered).toBe(true);
+    expect(albumGeo!.withinViewport).toBe(true);
+    expect(albumGeo!.hasOverflow).toBe(false);
+
+    await page.getByTestId('album-search').fill('no-matching-arcana-xyz');
+    await expect(page.getByTestId('album-empty')).toBeVisible();
+    await expect(page.locator('svg.celestial-divider')).toHaveCount(1);
+    await expect(page.locator('svg.celestial-divider')).toBeVisible();
+
+    const axeAlbumDivider = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(axeAlbumDivider.violations).toEqual([]);
+
+    // Settings page: identical position & geometry in IT and EN
+    await modeNav.locator('[data-mode="settings"]').click();
+    const settingsGeoIt = await measureHeaderDividerGeometry();
+    expect(settingsGeoIt).not.toBeNull();
+    expect(settingsGeoIt!.titleVisuallyHidden).toBe(true);
+    expect(Math.abs(settingsGeoIt!.top - readingGeo!.top)).toBeLessThanOrEqual(1);
+    expect(Math.abs(settingsGeoIt!.width - readingGeo!.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(settingsGeoIt!.height - readingGeo!.height)).toBeLessThanOrEqual(1);
+    expect(settingsGeoIt!.color).toBe(readingGeo!.color);
+    expect(settingsGeoIt!.ariaHidden).toBe('true');
+    expect(settingsGeoIt!.focusable).toBe('false');
+    expect(settingsGeoIt!.hasTabIndex).toBe(false);
+    expect(settingsGeoIt!.belowNav).toBe(true);
+    expect(settingsGeoIt!.aboveSubtitle).toBe(true);
+    expect(settingsGeoIt!.centered).toBe(true);
+    expect(settingsGeoIt!.withinViewport).toBe(true);
+    expect(settingsGeoIt!.hasOverflow).toBe(false);
+
+    await page.locator('[data-action="settings-set-locale"][data-locale="en"]').click();
+    const settingsGeoEn = await measureHeaderDividerGeometry();
+    expect(settingsGeoEn).not.toBeNull();
+    expect(settingsGeoEn!.titleVisuallyHidden).toBe(true);
+    expect(Math.abs(settingsGeoEn!.width - readingGeo!.width)).toBeLessThanOrEqual(1);
+    expect(settingsGeoEn!.belowNav).toBe(true);
+    expect(settingsGeoEn!.aboveSubtitle).toBe(true);
+    expect(settingsGeoEn!.centered).toBe(true);
+    expect(settingsGeoEn!.hasOverflow).toBe(false);
+
+    const axeSettingsDivider = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(axeSettingsDivider.violations).toEqual([]);
   });
 });

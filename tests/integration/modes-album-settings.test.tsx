@@ -212,11 +212,14 @@ describe('Integration — Alchemical Top Bar, Album Mode & Settings Mode (008)',
     expect(
       container.querySelector('[data-testid="settings-session-status"]')?.textContent,
     ).toContain('2 di 5');
+    expect(container.querySelectorAll('.settings-card')).toHaveLength(4);
+    expect(container.textContent).not.toContain('Il mazzo del Book Club');
 
     // Switch language to English from Settings
     fireEvent.click(
       container.querySelector('[data-action="settings-set-locale"][data-locale="en"]')!,
     );
+    expect(container.textContent).not.toContain('About the Deck');
     expect(document.documentElement.lang).toBe('en');
     expect(container.querySelector('[data-mode="reading"]')?.textContent).toContain(
       'Tarot Reading',
@@ -278,5 +281,130 @@ describe('Integration — Alchemical Top Bar, Album Mode & Settings Mode (008)',
       container.querySelector('[data-mode="reading"]')?.getAttribute('aria-current'),
     ).toBe('page');
     expect(container.querySelectorAll('[data-action="open-card"]')).toHaveLength(2);
+  });
+
+  it('hides redundant visible page titles while displaying the decorative celestial divider and subtitle across Reading, Album, and Settings pages', () => {
+    const { container } = render(
+      <BookclubTarotApp storage={createMemoryStorage()} rng={deterministicRng()} />,
+    );
+
+    const assertDividerAndSubtitleWithoutVisibleTitle = (
+      expectedHeadingId: string,
+      expectedSubtitleSubstring: string,
+    ) => {
+      // No redundant visible page title or mode emblem heading row
+      expect(container.querySelector('.tarot-title')).toBeNull();
+      expect(container.querySelector('.mode-section-title')).toBeNull();
+      expect(container.querySelector('.mode-section-emblem')).toBeNull();
+
+      const dividers = container.querySelectorAll('svg.celestial-divider');
+      expect(dividers).toHaveLength(1);
+
+      const masthead = container.querySelector('.tarot-brand');
+      expect(masthead).not.toBeNull();
+
+      const directChildren = Array.from(masthead!.children);
+      expect(directChildren).toHaveLength(3);
+      expect(directChildren[0]?.matches('h1.sr-only')).toBe(true);
+      expect(directChildren[0]?.id).toBe(expectedHeadingId);
+      expect(directChildren[1]?.matches('svg.celestial-divider')).toBe(true);
+      expect(directChildren[2]?.matches('p.tarot-subtitle')).toBe(true);
+      expect(directChildren[2]?.textContent).toContain(expectedSubtitleSubstring);
+
+      const divider = directChildren[1]!;
+      expect(divider.getAttribute('aria-hidden')).toBe('true');
+      expect(divider.getAttribute('focusable')).toBe('false');
+      expect(divider.hasAttribute('tabindex')).toBe(false);
+    };
+
+    // Tarot Reading page
+    assertDividerAndSubtitleWithoutVisibleTitle(
+      'reading-heading',
+      'Pesca fino a cinque Arcani Maggiori',
+    );
+
+    // Album page
+    fireEvent.click(container.querySelector('[data-mode="album"]')!);
+    assertDividerAndSubtitleWithoutVisibleTitle(
+      'album-heading',
+      'Esplora i 22 Arcani Maggiori',
+    );
+
+    // Settings page
+    fireEvent.click(container.querySelector('[data-mode="settings"]')!);
+    assertDividerAndSubtitleWithoutVisibleTitle(
+      'settings-heading',
+      'Personalizza lingua',
+    );
+  });
+
+  it('preserves celestial text separator invariants across IT/EN switching, Album search & empty states, reduced motion, rapid page switching, and Presentation Mode (010 US2)', () => {
+    const { container } = render(
+      <BookclubTarotApp storage={createMemoryStorage()} rng={deterministicRng()} />,
+    );
+
+    const expectDividerMatchesReference = () => {
+      const dividers = container.querySelectorAll('svg.celestial-divider');
+      expect(dividers).toHaveLength(1);
+      expect(dividers[0]?.getAttribute('viewBox')).toBe('0 0 220 18');
+      expect(dividers[0]?.getAttribute('aria-hidden')).toBe('true');
+      expect(dividers[0]?.getAttribute('focusable')).toBe('false');
+    };
+
+    const referenceSignature = container.querySelector(
+      'svg.celestial-divider',
+    )?.innerHTML;
+    expect(referenceSignature).toBeTruthy();
+
+    // Draw a card so Presentation Mode can be toggled, then verify hide/restore
+    fireEvent.click(container.querySelector('.deck-stack-btn[data-action="draw-one"]')!);
+    fireEvent.click(container.querySelector('[data-action="toggle-presentation"]')!);
+    expect(container.querySelectorAll('svg.celestial-divider')).toHaveLength(0);
+    fireEvent.click(container.querySelector('[data-action="exit-presentation"]')!);
+    expectDividerMatchesReference();
+
+    // Switch to Settings -> switch to EN & toggle reduced motion -> divider stays identical
+    fireEvent.click(container.querySelector('[data-mode="settings"]')!);
+    expectDividerMatchesReference();
+    expect(container.querySelector('svg.celestial-divider')?.innerHTML).toBe(
+      referenceSignature,
+    );
+
+    fireEvent.click(
+      container.querySelector('[data-action="settings-set-locale"][data-locale="en"]')!,
+    );
+    fireEvent.click(
+      container.querySelector('[data-action="settings-toggle-reduce-motion"]')!,
+    );
+    expect(document.documentElement.lang).toBe('en');
+    expect(document.documentElement.dataset.reducedMotion).toBe('true');
+    expectDividerMatchesReference();
+
+    // Switch to Album in EN -> filter down to 1 card and to 0 matches (empty state) -> divider stays intact
+    fireEvent.click(container.querySelector('[data-mode="album"]')!);
+    expectDividerMatchesReference();
+    expect(container.querySelector('svg.celestial-divider')?.innerHTML).toBe(
+      referenceSignature,
+    );
+
+    const searchInput = container.querySelector<HTMLInputElement>(
+      '[data-testid="album-search"]',
+    )!;
+    fireEvent.change(searchInput, { target: { value: 'Fool' } });
+    expect(container.querySelectorAll('[data-action="open-album-card"]')).toHaveLength(1);
+    expectDividerMatchesReference();
+
+    fireEvent.change(searchInput, { target: { value: 'no-matching-arcana-xyz' } });
+    expect(container.querySelector('[data-testid="album-empty"]')).not.toBeNull();
+    expectDividerMatchesReference();
+
+    // Rapid page transitions back and forth in EN never duplicate or drop the divider
+    for (const mode of ['reading', 'settings', 'album', 'reading'] as const) {
+      fireEvent.click(container.querySelector(`[data-mode="${mode}"]`)!);
+      expectDividerMatchesReference();
+      expect(container.querySelector('svg.celestial-divider')?.innerHTML).toBe(
+        referenceSignature,
+      );
+    }
   });
 });

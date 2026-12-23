@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { getUiCopy } from '../data/i18n';
 import type { CardId, Locale, TarotCard } from '../domain/types';
 import { ArtNouveauFrameSvg } from './artwork/ArtNouveauFrameSvg';
-import { AlchemyStoneIcon, CloseIcon, SearchIcon } from './icons/UiIcons';
+import { CloseIcon, SearchIcon } from './icons/UiIcons';
 
 export interface AlbumViewProps {
   readonly locale: Locale;
@@ -49,18 +49,6 @@ export function AlbumView({
       data-testid="album-view"
       aria-labelledby="album-heading"
     >
-      <div className="mode-section-head">
-        <div className="mode-section-title-row">
-          <span className="mode-section-emblem" aria-hidden="true">
-            <AlchemyStoneIcon size={24} />
-          </span>
-          <h1 id="album-heading" className="mode-section-title">
-            {copy.albumTitle}
-          </h1>
-        </div>
-        <p className="mode-section-subtitle">{copy.albumSubtitle}</p>
-      </div>
-
       <div className="album-toolbar">
         <div className="album-search">
           <span className="album-search__icon" aria-hidden="true">
