@@ -405,7 +405,7 @@ describe('Integration — Alchemical Top Bar, Album Mode & Settings Mode (008)',
     fireEvent.click(container.querySelector('[data-mode="album"]')!);
     assertDividerAndSubtitleWithoutVisibleTitle(
       'album-heading',
-      'Esplora i 22 Arcani Maggiori',
+      'Esplora le carte e gli spunti narrativi',
     );
 
     // Settings page

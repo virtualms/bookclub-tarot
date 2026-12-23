@@ -146,8 +146,7 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     modeAlbumLabel: 'Album',
     modeSettingsLabel: 'Settings',
     albumTitle: 'Album degli Arcani',
-    albumSubtitle:
-      'Esplora i 22 Arcani Maggiori con illustrazioni, significati narrativi e spunti di discussione.',
+    albumSubtitle: 'Esplora le carte e gli spunti narrativi',
     albumSearchLabel: 'Cerca carta per nome, numero o parola chiave',
     albumSearchPlaceholder: 'Cerca per titolo, numero romano o parola chiave…',
     albumClearSearchAria: 'Cancella ricerca',
@@ -325,8 +324,7 @@ export const UI_COPY: LocalizedCopy<UiDictionary> = {
     modeAlbumLabel: 'Album',
     modeSettingsLabel: 'Settings',
     albumTitle: 'Arcana Album',
-    albumSubtitle:
-      'Explore all 22 Major Arcana with illustrations, narrative meanings, and discussion prompts.',
+    albumSubtitle: 'Explore the cards and narrative prompts',
     albumSearchLabel: 'Search card by title, numeral, or keyword',
     albumSearchPlaceholder: 'Search by title, Roman numeral, or keyword…',
     albumClearSearchAria: 'Clear search',
